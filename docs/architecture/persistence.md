@@ -1,0 +1,11 @@
+# Persistence and match portability
+
+> Derived from the approved Application Design v1.1; see [authority guide](../README.md). Gameplay v0.3 remains authoritative for game rules. Approved audit resolutions govern application-level interpretation.
+
+### 5.7 Persistence and recovery
+
+IndexedDB structured transactional storage. Logical collections: match metadata/revision; ordered committed history; persisted pending session/candidate/exclusions; presets; preferences. Exact object store arrangement may be simplified. On action: validate expected revision and identity → compute candidate state/batch → validate invariants → persist all events and session metadata in a transaction → publish new state only after successful commit. Failure leaves last committed state visible and gives clear recovery error. Never indicate success before persistence. Reopen reconstructs authoritative state and resumes candidate or outstanding obligation; unfinished multi-draw preserves completed draws. A physical action already performed but not acknowledged is still the outstanding instruction; accept ordinary host acknowledgment without forcing reexecution. A board/record discrepancy uses the normal correction path (§3.7). Request persistent storage where appropriate; eviction/manual clearing remain possible, so export backups. Implement exclusive editor and transactional revision checks, including competing tabs.
+
+### 5.8 Match portability
+
+JSON envelope: `format: tabs-horse-match`, `schemaVersion`, `applicationVersion`, `rulesetVersion`, `catalogueVersion`, `exportedAt`, `match`, `ruleset`, `catalogue`, `history`, `pendingSession`. Include sufficient self-contained reference data, match configuration/revisions, committed records, deferred/active effects and unresolved candidate context for equivalent restore. Complete relevant catalogue is small enough to embed. A checkpoint may be included only as reconstructable cache. Validate shape, supported versions, reference identity, effective state/invariants, and duplicate match identity; reject unsupported/corrupt imports without partial writes. Existing ID requires explicit replace or distinct copied match. Export does not save physical TABS board. Maintain multiple local saved matches, clean rematch and explicit delete.

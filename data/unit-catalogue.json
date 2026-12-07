@@ -1,0 +1,1398 @@
+{
+  "version": "0.3-working",
+  "price_status": "Historical reference values, partially corroborated; in-game prices authoritative. Not independently verified for every unit.",
+  "classification_status": "Working HORSE house-rule assignments carried from catalogue review; not native categories.",
+  "source": "Point Counter Template (private historical source; link omitted)",
+  "units": [
+    {
+      "name": "Clubber",
+      "faction": "Tribal",
+      "cost": 70,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Protector",
+      "faction": "Tribal",
+      "cost": 80,
+      "melee": true,
+      "ranged": true,
+      "support_exception": true,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Spear Thrower",
+      "faction": "Tribal",
+      "cost": 120,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Stoner",
+      "faction": "Tribal",
+      "cost": 160,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Bone Mage",
+      "faction": "Tribal",
+      "cost": 300,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Chieftain",
+      "faction": "Tribal",
+      "cost": 400,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Mammoth",
+      "faction": "Tribal",
+      "cost": 2200,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Halfling",
+      "faction": "Farmer",
+      "cost": 50,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Farmer",
+      "faction": "Farmer",
+      "cost": 80,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Hay Baler",
+      "faction": "Farmer",
+      "cost": 140,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Potionseller",
+      "faction": "Farmer",
+      "cost": 340,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Harvester",
+      "faction": "Farmer",
+      "cost": 500,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Wheelbarrow",
+      "faction": "Farmer",
+      "cost": 1000,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Scarecrow",
+      "faction": "Farmer",
+      "cost": 1200,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Bard",
+      "faction": "Medieval",
+      "cost": 60,
+      "melee": true,
+      "ranged": true,
+      "support_exception": true,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Squire",
+      "faction": "Medieval",
+      "cost": 100,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Archer",
+      "faction": "Medieval",
+      "cost": 140,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Healer",
+      "faction": "Medieval",
+      "cost": 180,
+      "melee": true,
+      "ranged": true,
+      "support_exception": true,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Knight",
+      "faction": "Medieval",
+      "cost": 650,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Catapult",
+      "faction": "Medieval",
+      "cost": 1000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "The King",
+      "faction": "Medieval",
+      "cost": 1500,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Shield Bearer",
+      "faction": "Ancient",
+      "cost": 100,
+      "melee": true,
+      "ranged": true,
+      "support_exception": true,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Sarissa",
+      "faction": "Ancient",
+      "cost": 120,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Hoplite",
+      "faction": "Ancient",
+      "cost": 180,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Snake Archer",
+      "faction": "Ancient",
+      "cost": 300,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Ballista",
+      "faction": "Ancient",
+      "cost": 900,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Minotaur",
+      "faction": "Ancient",
+      "cost": 1600,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Zeus",
+      "faction": "Ancient",
+      "cost": 2000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Headbutter",
+      "faction": "Viking",
+      "cost": 90,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Ice Archer",
+      "faction": "Viking",
+      "cost": 160,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Brawler",
+      "faction": "Viking",
+      "cost": 220,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Berserker",
+      "faction": "Viking",
+      "cost": 250,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Valkyrie",
+      "faction": "Viking",
+      "cost": 500,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Longship",
+      "faction": "Viking",
+      "cost": 1000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Jarl",
+      "faction": "Viking",
+      "cost": 1500,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Samurai",
+      "faction": "Dynasty",
+      "cost": 140,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Firework Archer",
+      "faction": "Dynasty",
+      "cost": 180,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Monk",
+      "faction": "Dynasty",
+      "cost": 250,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Ninja",
+      "faction": "Dynasty",
+      "cost": 500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Dragon",
+      "faction": "Dynasty",
+      "cost": 1000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Hwacha",
+      "faction": "Dynasty",
+      "cost": 1500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Monkey King",
+      "faction": "Dynasty",
+      "cost": 2000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Painter",
+      "faction": "Renaissance",
+      "cost": 50,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Fencer",
+      "faction": "Renaissance",
+      "cost": 150,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Balloon Archer",
+      "faction": "Renaissance",
+      "cost": 200,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Musketeer",
+      "faction": "Renaissance",
+      "cost": 250,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Halberd",
+      "faction": "Renaissance",
+      "cost": 400,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Jouster",
+      "faction": "Renaissance",
+      "cost": 1000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Da Vinci Tank",
+      "faction": "Renaissance",
+      "cost": 4000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Flintlock",
+      "faction": "Pirate",
+      "cost": 100,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Blunderbuss",
+      "faction": "Pirate",
+      "cost": 160,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Bomb Thrower",
+      "faction": "Pirate",
+      "cost": 250,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Harpooner",
+      "faction": "Pirate",
+      "cost": 300,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Cannon",
+      "faction": "Pirate",
+      "cost": 1000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Captain",
+      "faction": "Pirate",
+      "cost": 1500,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Pirate Queen",
+      "faction": "Pirate",
+      "cost": 2500,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Skeleton Warrior",
+      "faction": "Spooky",
+      "cost": 80,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Skeleton Archer",
+      "faction": "Spooky",
+      "cost": 180,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Candlehead",
+      "faction": "Spooky",
+      "cost": 200,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Vampire",
+      "faction": "Spooky",
+      "cost": 200,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Pumpkin Catapult",
+      "faction": "Spooky",
+      "cost": 1000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Swordcaster",
+      "faction": "Spooky",
+      "cost": 1000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Reaper",
+      "faction": "Spooky",
+      "cost": 2500,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Dynamite Thrower",
+      "faction": "Wild West",
+      "cost": 100,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Miner",
+      "faction": "Wild West",
+      "cost": 200,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Cactus",
+      "faction": "Wild West",
+      "cost": 432,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Gunslinger",
+      "faction": "Wild West",
+      "cost": 650,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Lasso",
+      "faction": "Wild West",
+      "cost": 740,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Deadeye",
+      "faction": "Wild West",
+      "cost": 900,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Quick Draw",
+      "faction": "Wild West",
+      "cost": 1200,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Devout Gauntlet",
+      "faction": "Fantasy Good",
+      "cost": 200,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Celestial Aegis",
+      "faction": "Fantasy Good",
+      "cost": 300,
+      "melee": true,
+      "ranged": true,
+      "support_exception": true,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Radiant Glaive",
+      "faction": "Fantasy Good",
+      "cost": 500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Righteous Paladin",
+      "faction": "Fantasy Good",
+      "cost": 800,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Divine Arbiter",
+      "faction": "Fantasy Good",
+      "cost": 1000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Sacred Elephant",
+      "faction": "Fantasy Good",
+      "cost": 2000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Chronomancer",
+      "faction": "Fantasy Good",
+      "cost": 3000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Shadow Walker",
+      "faction": "Fantasy Evil",
+      "cost": 200,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Exiled Sentinel",
+      "faction": "Fantasy Evil",
+      "cost": 300,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Mad Mechanic",
+      "faction": "Fantasy Evil",
+      "cost": 500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Void Cultist",
+      "faction": "Fantasy Evil",
+      "cost": 800,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Tempest Lich",
+      "faction": "Fantasy Evil",
+      "cost": 1000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Death Bringer",
+      "faction": "Fantasy Evil",
+      "cost": 2000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Void Monarch",
+      "faction": "Fantasy Evil",
+      "cost": 3000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Peasant",
+      "faction": "Legacy",
+      "cost": 30,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Banner Bearer",
+      "faction": "Legacy",
+      "cost": 100,
+      "melee": true,
+      "ranged": true,
+      "support_exception": true,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Poacher",
+      "faction": "Legacy",
+      "cost": 120,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Blowdarter",
+      "faction": "Legacy",
+      "cost": 220,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Pike",
+      "faction": "Legacy",
+      "cost": 300,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Barrel Roller",
+      "faction": "Legacy",
+      "cost": 350,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Boxer",
+      "faction": "Legacy",
+      "cost": 450,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Flag Bearer",
+      "faction": "Legacy",
+      "cost": 500,
+      "melee": true,
+      "ranged": true,
+      "support_exception": true,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Pharaoh",
+      "faction": "Legacy",
+      "cost": 750,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Wizard",
+      "faction": "Legacy",
+      "cost": 1200,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Chariot",
+      "faction": "Legacy",
+      "cost": 1800,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Thor",
+      "faction": "Legacy",
+      "cost": 2200,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Tank",
+      "faction": "Legacy",
+      "cost": 6000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Super Boxer",
+      "faction": "Legacy",
+      "cost": 10000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Dark Peasant",
+      "faction": "Legacy",
+      "cost": 9999999,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Super Peasant",
+      "faction": "Legacy",
+      "cost": 9999999,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Ballooner",
+      "faction": "Secret",
+      "cost": 120,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Bomb on a Stick",
+      "faction": "Secret",
+      "cost": 150,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Fan Bearer",
+      "faction": "Secret",
+      "cost": 200,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Raptor",
+      "faction": "Secret",
+      "cost": 200,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "The Teacher",
+      "faction": "Secret",
+      "cost": 200,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Jester",
+      "faction": "Secret",
+      "cost": 300,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Ball 'n' Chain",
+      "faction": "Secret",
+      "cost": 350,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Chu Ko Nu",
+      "faction": "Secret",
+      "cost": 350,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Executioner",
+      "faction": "Secret",
+      "cost": 350,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Shouter",
+      "faction": "Secret",
+      "cost": 400,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Taekwondo",
+      "faction": "Secret",
+      "cost": 400,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Raptor Rider",
+      "faction": "Secret",
+      "cost": 450,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Cheerleader",
+      "faction": "Secret",
+      "cost": 500,
+      "melee": true,
+      "ranged": true,
+      "support_exception": true,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Cupid",
+      "faction": "Secret",
+      "cost": 500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Mace Spinner",
+      "faction": "Secret",
+      "cost": 500,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "CLAMS",
+      "faction": "Secret",
+      "cost": 500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Present Elf",
+      "faction": "Secret",
+      "cost": 500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Ice Mage",
+      "faction": "Secret",
+      "cost": 650,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Infernal Whip",
+      "faction": "Secret",
+      "cost": 800,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Bank Robbers",
+      "faction": "Secret",
+      "cost": 850,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Witch",
+      "faction": "Secret",
+      "cost": 1000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Banshee",
+      "faction": "Secret",
+      "cost": 1100,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Necromancer",
+      "faction": "Secret",
+      "cost": 1200,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Solar Architect",
+      "faction": "Secret",
+      "cost": 1200,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Wheelbarrow Dragon",
+      "faction": "Secret",
+      "cost": 1400,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Bomb Cannon",
+      "faction": "Secret",
+      "cost": 1500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Skeleton Giant",
+      "faction": "Secret",
+      "cost": 1700,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Cavalry",
+      "faction": "Secret",
+      "cost": 1800,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Vlad",
+      "faction": "Secret",
+      "cost": 1800,
+      "melee": true,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Gatling Gun",
+      "faction": "Secret",
+      "cost": 2000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": false
+    },
+    {
+      "name": "Blackbeard",
+      "faction": "Secret",
+      "cost": 2600,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Samurai Giant",
+      "faction": "Secret",
+      "cost": 3000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Ullr",
+      "faction": "Secret",
+      "cost": 3000,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Lady Red Jade",
+      "faction": "Secret",
+      "cost": 3500,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Sensei",
+      "faction": "Secret",
+      "cost": 3500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Shogun",
+      "faction": "Secret",
+      "cost": 3500,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Tree Giant",
+      "faction": "Secret",
+      "cost": 4000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Artemis",
+      "faction": "Secret",
+      "cost": 5500,
+      "melee": false,
+      "ranged": true,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    },
+    {
+      "name": "Ice Giant",
+      "faction": "Secret",
+      "cost": 6000,
+      "melee": true,
+      "ranged": false,
+      "support_exception": false,
+      "units_wheel": true,
+      "leaders_wheel": true
+    }
+  ]
+}

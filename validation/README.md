@@ -1,0 +1,3 @@
+# Independent historical validation
+
+Run `python tabs_horse_validation.py` from this directory to regenerate `historical_reconciliation.csv`. The source Library CSV was retrieved as tabular text; the reader-added index and metadata were removed to restore the script's expected header. Match identifiers are consistently anonymized in the public CSV and script (match-01, match-02, match-03). Historical arithmetic and modern counterfactuals are distinct. The 54 data rows and 252 terminal histories are independent reference evidence, not executable validation of the complete modern game or a physical playtest. See [gameplay validation](../docs/gameplay/validation.md).
