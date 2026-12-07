@@ -4,6 +4,8 @@
 
 ## Appendix B — Gameplay acceptance reference and traceability
 
+M1 foundation checks: `tests/foundation.test.ts` covers identity validation, ordered replay, duplicate command IDs, stale match creation, competing transactions, and publication after persistence. `tests/e2e/match.spec.ts` covers creation and reload in a browser. AUD-B05's revealed candidate and duplicate confirmation remain M2 acceptance because selections are not implemented in M1. Revision checks for later gameplay commands, candidate persistence, export/import, and full recovery remain future milestone work.
+
 The following scenario table is reproduced from the authoritative core v0.3 §13, not rewritten into application rules. Scenario IDs are the core's own namespace. They are expected checks, not executed tests. The master document does not replace the full core specification.
 
 These are expected behavior checks, not executed game or software tests.

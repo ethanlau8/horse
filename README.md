@@ -2,7 +2,9 @@
 
 A local-first administrative companion for Totally Accurate Battle Simulator HORSE matches. It replaces spreadsheet and wheel bookkeeping: saved selections, reported winners, calculated allowances, and contextual next actions. Players operate TABS; the companion does not simulate combat or enforce physical gameplay.
 
-**Status:** M0 documentation baseline. Reviews A–F and seven audit resolutions are approved. Production implementation is not authorized yet. The intended deployment is GitHub Pages; there is no running application or installation/build command at this stage.
+**Status:** M1 foundation under review. Create and reopen local basic matches; gameplay is not yet implemented. M1 was explicitly authorized by the owner. Later milestones remain unauthorized. The intended deployment is GitHub Pages.
+
+Use Node 24 and npm: `npm ci`, then `npm run dev`. Run `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm run test:e2e` (install Chromium with `npx playwright install chromium`). Match data is stored in this browser's IndexedDB; clearing browser data can remove it. Backup/export and full recovery arrive in later milestones.
 
 ## Start here
 
