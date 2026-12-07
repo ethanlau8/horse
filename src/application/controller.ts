@@ -11,8 +11,16 @@ export class Controller {
     };
   }
   async create(input: unknown) {
-    const state = await this.store.commit(decide(input));
-    this.listeners.forEach((listener) => listener(state));
+    const { state, appended } = await this.store.commitCreation(decide(input));
+    if (appended) {
+      for (const listener of this.listeners) {
+        try {
+          listener(state);
+        } catch (error) {
+          console.error("Match state listener failed", error);
+        }
+      }
+    }
     return state;
   }
   load(id: string) {
@@ -20,5 +28,8 @@ export class Controller {
   }
   list() {
     return this.store.list();
+  }
+  listWithAvailability() {
+    return this.store.listWithAvailability();
   }
 }

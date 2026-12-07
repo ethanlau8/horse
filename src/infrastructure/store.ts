@@ -6,6 +6,15 @@ import {
 } from "../domain/match";
 
 export class StoreError extends Error {}
+type EventEnvelope = { matchId: string; commandId: string; sequence: number };
+type AppendOptions<T extends { revision: number }> = {
+  matchId: string;
+  commandId: string;
+  expectedRevision: number;
+  command: unknown;
+  propose: (history: unknown[]) => readonly EventEnvelope[];
+  project: (history: unknown[]) => T;
+};
 export class MatchStore {
   constructor(private db: IDBDatabase) {}
   static open(): Promise<MatchStore> {
@@ -27,8 +36,26 @@ export class MatchStore {
     this.db.close();
   }
   async commit(event: MatchEvent): Promise<MatchState> {
+    return (await this.commitCreation(event)).state;
+  }
+  async commitCreation(event: MatchEvent) {
     event = eventSchema.parse(event);
-    const state = replay([event]);
+    return this.append({
+      matchId: event.matchId,
+      commandId: event.commandId,
+      expectedRevision: 0,
+      command: event.payload,
+      propose: () => [event],
+      project: replay,
+    });
+  }
+  async append<T extends { revision: number }>(
+    options: AppendOptions<T>,
+  ): Promise<{ state: T; appended: boolean }> {
+    const { matchId, commandId, expectedRevision, command, propose, project } =
+      options;
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
+      throw new StoreError("Invalid expected revision.");
     return new Promise((resolve, reject) => {
       const tx = this.db.transaction(
         ["matches", "events", "commands"],
@@ -36,28 +63,56 @@ export class MatchStore {
       );
       const matches = tx.objectStore("matches");
       const commands = tx.objectStore("commands");
-      let failure: Error | undefined;
-      const abort = (message: string) => {
-        failure = new StoreError(message);
-        tx.abort();
-      };
-      const previous = commands.get(event.commandId);
-      previous.onsuccess = () => {
-        if (previous.result) {
-          if (JSON.stringify(previous.result.event) !== JSON.stringify(event))
-            return abort("Command ID was already used for a different action.");
-          return;
+      const events = tx.objectStore("events");
+      const previous = commands.get(commandId);
+      const existing = matches.get(matchId);
+      const history = events.getAll(this.historyRange(matchId));
+      let failure: unknown;
+      let result: { state: T; appended: boolean };
+      history.onsuccess = () => {
+        try {
+          const entries = history.result;
+          const revision = existing.result?.revision ?? 0;
+          if (entries.length !== revision)
+            throw new StoreError("Saved match is inconsistent.");
+          if (previous.result) {
+            // The first preview stored the creation event as its command receipt.
+            const original =
+              previous.result.command ?? previous.result.event?.payload;
+            if (JSON.stringify(original) !== JSON.stringify(command)) {
+              throw new StoreError(
+                "Command ID was already used for a different action.",
+              );
+            }
+            result = { state: project(entries), appended: false };
+            return;
+          }
+          if (revision !== expectedRevision)
+            throw new StoreError("Match revision is stale.");
+          const batch = propose(entries);
+          if (
+            !batch.length ||
+            !batch.every(
+              (event, index) =>
+                event.matchId === matchId &&
+                event.commandId === commandId &&
+                event.sequence === revision + index + 1,
+            )
+          )
+            throw new StoreError("Event batch is empty or out of order.");
+          const state = project([...entries, ...batch]);
+          if (state.revision !== revision + batch.length)
+            throw new StoreError("Projected revision is inconsistent.");
+          for (const event of batch) events.add(event);
+          matches.put({ id: matchId, revision: state.revision });
+          commands.add({ id: commandId, command });
+          result = { state, appended: true };
+        } catch (error) {
+          failure = error;
+          tx.abort();
         }
-        const existing = matches.get(event.matchId);
-        existing.onsuccess = () => {
-          if (existing.result)
-            return abort("Match already exists or revision is stale.");
-          matches.add({ id: event.matchId, revision: 1 });
-          tx.objectStore("events").add(event);
-          commands.add({ id: event.commandId, event });
-        };
       };
-      tx.oncomplete = () => resolve(state);
+      tx.oncomplete = () => resolve(result);
       tx.onabort = () =>
         reject(failure ?? tx.error ?? new StoreError("Save failed."));
       tx.onerror = () => {
@@ -65,15 +120,16 @@ export class MatchStore {
       };
     });
   }
+  private historyRange(matchId: string) {
+    return IDBKeyRange.bound([matchId, 0], [matchId, Number.MAX_SAFE_INTEGER]);
+  }
   async load(matchId: string): Promise<MatchState> {
     return new Promise((resolve, reject) => {
       const tx = this.db.transaction(["matches", "events"], "readonly");
       const meta = tx.objectStore("matches").get(matchId);
       const history = tx
         .objectStore("events")
-        .getAll(
-          IDBKeyRange.bound([matchId, 0], [matchId, Number.MAX_SAFE_INTEGER]),
-        );
+        .getAll(this.historyRange(matchId));
       tx.oncomplete = () => {
         try {
           const state = replay(history.result);
@@ -92,12 +148,22 @@ export class MatchStore {
     });
   }
   async list(): Promise<MatchState[]> {
+    return (await this.listWithAvailability()).matches;
+  }
+  async listWithAvailability(): Promise<{
+    matches: MatchState[];
+    unreadableCount: number;
+  }> {
     const ids: string[] = await new Promise((resolve, reject) => {
       const tx = this.db.transaction("matches", "readonly");
       const request = tx.objectStore("matches").getAllKeys();
       tx.oncomplete = () => resolve(request.result as string[]);
       tx.onabort = () => reject(tx.error);
     });
-    return Promise.all(ids.map((id) => this.load(id)));
+    const results = await Promise.allSettled(ids.map((id) => this.load(id)));
+    const matches = results.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
+    );
+    return { matches, unreadableCount: results.length - matches.length };
   }
 }

@@ -80,4 +80,48 @@ describe("M1 foundation", () => {
     a.close();
     b.close();
   });
+  it("appends ordered batches once and rejects stale or partial writes", async () => {
+    const store = await MatchStore.open();
+    try {
+      const create = command();
+      await store.commit(decide(create));
+      const project = (history: unknown[]) => ({
+        revision: history.length,
+        history,
+      });
+      const batch = (
+        number: number,
+        expectedRevision: number,
+        sequences: number[],
+      ) => {
+        const commandId = uuid(number);
+        return {
+          commandId,
+          expectedRevision,
+          matchId: create.matchId,
+          command: { commandId, expectedRevision },
+          project,
+          propose: () =>
+            sequences.map((sequence) => ({
+              matchId: create.matchId,
+              commandId,
+              sequence,
+            })),
+        };
+      };
+      await expect(store.append(batch(7, 1, [2, 4]))).rejects.toThrow(
+        "out of order",
+      );
+      const accepted = batch(8, 1, [2, 3]);
+      const first = await store.append(accepted);
+      expect(first).toMatchObject({ appended: true, state: { revision: 3 } });
+      await expect(store.append(batch(9, 1, [2]))).rejects.toThrow("stale");
+      expect(await store.append(accepted)).toEqual({
+        appended: false,
+        state: first.state,
+      });
+    } finally {
+      store.close();
+    }
+  });
 });

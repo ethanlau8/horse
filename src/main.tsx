@@ -11,6 +11,7 @@ function App() {
   const [current, setCurrent] = useState<MatchState>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [unreadableCount, setUnreadableCount] = useState(0);
   useEffect(() => {
     let active = true;
     let store: MatchStore | undefined;
@@ -18,10 +19,11 @@ function App() {
       .then(async (s) => {
         store = s;
         const c = new Controller(s);
-        const list = await c.list();
+        const list = await c.listWithAvailability();
         if (active) {
           setController(c);
-          setMatches(list);
+          setMatches(list.matches);
+          setUnreadableCount(list.unreadableCount);
         } else s.close();
       })
       .catch(() => {
@@ -60,7 +62,11 @@ function App() {
         battlefield: data.get("battlefield"),
       });
       setCurrent(state);
-      setMatches(await controller.list());
+      setMatches((saved) =>
+        saved.some((match) => match.id === state.id)
+          ? saved
+          : [...saved, state],
+      );
     } catch {
       setError(
         "Match could not be saved. Check the names, battlefield, and browser storage, then try again.",
@@ -100,10 +106,16 @@ function App() {
           <h2>{current.battlefield}</h2>
           <p>Saved match · Setup</p>
           <div className="armies">
-            {current.armies.map((army, index) => (
+            {current.armies.map((army) => (
               <article className={army.color} key={army.id}>
                 <h3>{army.color} army</h3>
-                <p>{current.players[index].name}</p>
+                <p>
+                  {
+                    current.players.find(
+                      (player) => player.id === army.playerId,
+                    )?.name
+                  }
+                </p>
               </article>
             ))}
           </div>
@@ -132,6 +144,9 @@ function App() {
           </section>
           <section className="panel">
             <h2>Saved matches</h2>
+            {unreadableCount > 0 && (
+              <p role="status">Some saved matches could not be opened.</p>
+            )}
             {matches.length === 0 ? (
               <p>No saved matches yet.</p>
             ) : (
