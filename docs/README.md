@@ -1,0 +1,9 @@
+# HORSE documentation authority
+
+1. [Core Game Design v0.3](gameplay/core-game-design-v0.3.md) governs gameplay. The [catalogue](../data/unit-catalogue.json) is provisional reference data; the core rules prevail.
+2. [Approved audit resolution handoff](architecture/decisions/audit-resolution-handoff.md) and [decision register](decision-register.md) govern application-level approved revisions; distinguish audit B01–B07 from application Review B and gameplay acceptance IDs. They do not change core gameplay. The archive is the fixed public-safe baseline; once merged the modular specifications are the maintained authority.
+3. Product: [requirements](product/requirements.md), [information architecture](product/information-architecture.md), [gameplay workflows](product/gameplay-workflows.md), [visual design](product/visual-design.md).
+4. Architecture: [shared systems](architecture/shared-systems.md), [system design](architecture/system-design.md), [domain model](architecture/domain-model.md), [persistence](architecture/persistence.md).
+5. Development: [implementation plan](development/implementation-plan.md), [test plan](development/test-plan.md), [traceability](development/requirements-traceability.md), [governance](development/governance.md). Implementation plans cannot silently override requirements.
+
+[Archived Application Design v1.1](archive/TABS_HORSE_Application_Design_v1.1.md) is the immutable audit-reconciled baseline, with any private source links removed for publication. See [gameplay decision provenance](gameplay/decision-log.md) and [validation](gameplay/validation.md) for limitations. The original standalone decision log and seven verbatim Review A propositions remain unavailable; the seven reconstructed Review A decisions are explicitly identified in the baseline. M1 requires separate owner authorization. No native game behavior or catalogue price verification is implied by this documentation.
