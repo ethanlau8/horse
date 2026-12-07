@@ -15,6 +15,9 @@ type Option = Readonly<{ id: string; label: string }>;
 export type DrawView = Readonly<{
   label: string;
   recipientName: string;
+  context?: string;
+  obligationId?: string;
+  canWaive?: boolean;
   entries: readonly (Option & { weight: number })[];
   candidate?: Option & { description?: string };
 }>;
@@ -25,8 +28,37 @@ type ArmyView = Readonly<{
   remainingPaid?: number;
   reportDiscrepancy?: "below-deployed-award-value" | "above-paid-allowance";
   recruitment?: string;
+  rebuilding?: boolean;
   awards?: readonly (Option & { quantity: number })[];
 }>;
+
+export type AdvancedStepView = Readonly<
+  | { type: "boundary"; id: string }
+  | {
+      type: "deletion";
+      id: string;
+      beneficiaryName: string;
+      targetArmy: ArmyColor;
+      freeAwards: readonly Option[];
+    }
+  | {
+      type: "tank-choice";
+      id: string;
+      chooserName: string;
+      army: ArmyColor;
+      options: readonly Option[];
+    }
+  | {
+      type: "pick-two";
+      id: string;
+      chooserName: string;
+      army: ArmyColor;
+      factions: readonly Option[];
+    }
+>;
+
+type DeletionResult =
+  { type: "paid" } | { type: "free"; awardId: string } | { type: "waive" };
 
 export type MatchPlayAction =
   | Extract<
@@ -40,14 +72,34 @@ export type MatchPlayAction =
           | "start-next-round";
       }
     >
-  | { type: "opening-initiative"; method: "manual"; firstPlayerId: string }
-  | { type: "opening-initiative"; method: "coin" | "dice" }
+  | {
+      type: "opening-initiative";
+      method: "manual";
+      firstPlayerId: string;
+      advanced?: boolean;
+      supportsBugDlc?: boolean;
+    }
+  | {
+      type: "opening-initiative";
+      method: "coin" | "dice";
+      advanced?: boolean;
+      supportsBugDlc?: boolean;
+    }
   | { type: "reveal-draw" }
   | {
       type: "confirm-draw" | "reroll-draw" | "exclude-and-reroll";
       candidateId: string;
     }
-  | { type: "choose-faction"; factionId: string };
+  | { type: "choose-faction"; factionId: string }
+  | { type: "ack-boundary"; id: string }
+  | { type: "resolve-deletion"; id: string; result: DeletionResult }
+  | { type: "choose-tank"; id: string; optionId: string }
+  | {
+      type: "choose-rebuild-factions";
+      id: string;
+      factionIds: [string, string];
+    }
+  | { type: "waive-comeback"; obligationId: string };
 
 export type MatchPlayProps = Readonly<{
   match: {
@@ -63,6 +115,12 @@ export type MatchPlayProps = Readonly<{
     label?: string;
   };
   armies?: Readonly<Record<string, ArmyView>>;
+  advanced?: {
+    available?: boolean;
+    enabled?: boolean;
+    step?: AdvancedStepView;
+    readinessNotes?: readonly string[];
+  };
   busy?: boolean;
   onAction: (action: MatchPlayAction) => void;
   onReturn: () => void;
@@ -94,7 +152,11 @@ export function MatchPlay(props: MatchPlayProps) {
         <button type="button" className="match-play__quiet" onClick={onReturn}>
           All matches
         </button>
-        <p>Restricted development ruleset</p>
+        <p>
+          {props.advanced?.enabled
+            ? "Comeback and Wacky development ruleset"
+            : "Restricted development ruleset"}
+        </p>
       </div>
       <div className="match-play__title">
         <div>
@@ -200,6 +262,7 @@ function CurrentWorkflow({
   drawBlocked,
   factionChoice,
   armies,
+  advanced,
   onAction,
   onRematch,
 }: MatchPlayProps & {
@@ -220,13 +283,33 @@ function CurrentWorkflow({
       </>
     );
   }
-  if (!round) return <Opening players={match.players} onAction={onAction} />;
+  if (!round)
+    return (
+      <Opening
+        players={match.players}
+        advancedAvailable={advanced?.available}
+        onAction={onAction}
+      />
+    );
   const roundNumber = round.number;
+
+  if (advanced?.step)
+    return (
+      <AdvancedStep
+        key={advanced.step.id}
+        step={advanced.step}
+        onAction={onAction}
+      />
+    );
 
   if (activeDraw)
     return (
       <Draw
-        key={activeDraw.candidate?.id ?? activeDraw.label}
+        key={
+          activeDraw.candidate?.id ??
+          activeDraw.obligationId ??
+          activeDraw.label
+        }
         draw={activeDraw}
         onAction={onAction}
       />
@@ -275,6 +358,16 @@ function CurrentWorkflow({
             Check both formations in TABS. Once both players are ready, start
             the battle in TABS.
           </p>
+          {!!advanced?.readinessNotes?.length && (
+            <ul
+              className="match-play__instructions"
+              aria-label="Battle settings in TABS"
+            >
+              {advanced.readinessNotes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
           <button
             type="button"
             onClick={() => onAction({ type: "confirm-readiness", roundNumber })}
@@ -324,9 +417,19 @@ function CurrentWorkflow({
 
 function Opening({
   players,
+  advancedAvailable,
   onAction,
-}: WorkflowProps & { players: MatchPlayProps["match"]["players"] }) {
+}: WorkflowProps & {
+  players: MatchPlayProps["match"]["players"];
+  advancedAvailable?: boolean;
+}) {
   const [method, setMethod] = useState<"manual" | "coin" | "dice">("manual");
+  const [advanced, setAdvanced] = useState(false);
+  const [supportsBugDlc, setSupportsBugDlc] = useState(false);
+  const ruleset =
+    advancedAvailable && advanced
+      ? { advanced: true, ...(supportsBugDlc ? { supportsBugDlc: true } : {}) }
+      : {};
   const methods = [
     { id: "manual", label: "Manual choice" },
     { id: "coin", label: "Coin flip" },
@@ -350,6 +453,31 @@ function Opening({
           </label>
         ))}
       </fieldset>
+      {advancedAvailable && (
+        <fieldset className="match-play__choices">
+          <legend>Match rules</legend>
+          <label>
+            <input
+              type="checkbox"
+              checked={advanced}
+              onChange={(event) => setAdvanced(event.currentTarget.checked)}
+            />
+            Enable comeback and Wacky events
+          </label>
+          {advanced && (
+            <label>
+              <input
+                type="checkbox"
+                checked={supportsBugDlc}
+                onChange={(event) =>
+                  setSupportsBugDlc(event.currentTarget.checked)
+                }
+              />
+              TABS Bug DLC physics settings are available
+            </label>
+          )}
+        </fieldset>
+      )}
       <div className="match-play__actions">
         {method === "manual" ? (
           players.map(({ id, name }) => (
@@ -361,6 +489,7 @@ function Opening({
                   type: "opening-initiative",
                   method: "manual",
                   firstPlayerId: id,
+                  ...ruleset,
                 })
               }
             >
@@ -370,7 +499,9 @@ function Opening({
         ) : (
           <button
             type="button"
-            onClick={() => onAction({ type: "opening-initiative", method })}
+            onClick={() =>
+              onAction({ type: "opening-initiative", method, ...ruleset })
+            }
           >
             {method === "coin" ? "Flip coin" : "Roll dice"}
           </button>
@@ -399,6 +530,7 @@ type DrawDecision = "reroll-draw" | "exclude-and-reroll";
 
 function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
   const [pending, setPending] = useState<DrawDecision>();
+  const [confirmWaiver, setConfirmWaiver] = useState(false);
   const total = draw.entries.reduce((sum, { weight }) => sum + weight, 0);
   const candidate = draw.candidate;
   const confirmation: Record<DrawDecision, string> = {
@@ -415,6 +547,7 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
       <div>
         <h3>{draw.label}</h3>
         <p>Draw for {draw.recipientName}</p>
+        {draw.context && <p>{draw.context}</p>}
         {candidate ? (
           <div className="match-play__candidate" aria-live="polite">
             <h4>{candidate.label}</h4>
@@ -477,6 +610,45 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
         ) : (
           <p role="status">This wheel has no eligible entries to draw.</p>
         )}
+        {draw.canWaive &&
+          draw.obligationId &&
+          !pending &&
+          (confirmWaiver ? (
+            <div className="match-play__confirmation">
+              <p>
+                Waiving this comeback uses the qualifying loss pair. The
+                ordinary loss award still applies.
+              </p>
+              <div className="match-play__actions">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAction({
+                      type: "waive-comeback",
+                      obligationId: draw.obligationId!,
+                    })
+                  }
+                >
+                  Confirm comeback waiver
+                </button>
+                <button
+                  type="button"
+                  className="match-play__quiet"
+                  onClick={() => setConfirmWaiver(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="match-play__quiet"
+              onClick={() => setConfirmWaiver(true)}
+            >
+              Waive comeback
+            </button>
+          ))}
         {draw.entries.length > 0 && (
           <details className="match-play__entries">
             <summary>Wheel entries and odds</summary>
@@ -532,6 +704,223 @@ function FactionChoice({
   );
 }
 
+function AdvancedStep({
+  step,
+  onAction,
+}: WorkflowProps & { step: AdvancedStepView }) {
+  switch (step.type) {
+    case "boundary":
+      return (
+        <>
+          <h3>Rotate the deployment line</h3>
+          <p>
+            Rotate the existing straight line in TABS and release the rotation
+            control at an arbitrary moment.
+          </p>
+          <p>
+            Leave every deployed unit where it is, including any that end up on
+            the other side.
+          </p>
+          <button
+            type="button"
+            onClick={() => onAction({ type: "ack-boundary", id: step.id })}
+          >
+            Confirm line rotated
+          </button>
+        </>
+      );
+    case "deletion":
+      return <EnemyDeletion step={step} onAction={onAction} />;
+    case "tank-choice":
+      return <TankChoice step={step} onAction={onAction} />;
+    case "pick-two":
+      return <RebuildChoice step={step} onAction={onAction} />;
+  }
+}
+
+function EnemyDeletion({
+  step,
+  onAction,
+}: WorkflowProps & { step: Extract<AdvancedStepView, { type: "deletion" }> }) {
+  const [kind, setKind] = useState<DeletionResult["type"]>();
+  const [awardId, setAwardId] = useState("");
+  const validAward = step.freeAwards.some(({ id }) => id === awardId);
+  const result: DeletionResult | undefined =
+    kind === "paid" || kind === "waive"
+      ? { type: kind }
+      : kind === "free" && validAward
+        ? { type: kind, awardId }
+        : undefined;
+  return (
+    <>
+      <h3>Delete one enemy unit</h3>
+      <p>
+        {step.beneficiaryName} chooses one legal unit from the{" "}
+        {titleForArmy(step.targetArmy).toLowerCase()} to remove in TABS. That
+        army cannot replace the removed unit before battle.
+      </p>
+      <fieldset className="match-play__choices">
+        <legend>Record the deletion</legend>
+        <label>
+          <input
+            type="radio"
+            name="deletion-kind"
+            checked={kind === "paid"}
+            onChange={() => setKind("paid")}
+          />
+          Purchased unit
+        </label>
+        {step.freeAwards.length > 0 && (
+          <label>
+            <input
+              type="radio"
+              name="deletion-kind"
+              checked={kind === "free"}
+              onChange={() => setKind("free")}
+            />
+            Free award
+          </label>
+        )}
+        <label>
+          <input
+            type="radio"
+            name="deletion-kind"
+            checked={kind === "waive"}
+            onChange={() => setKind("waive")}
+          />
+          No legal target
+        </label>
+      </fieldset>
+      {kind === "free" && (
+        <label className="match-play__select">
+          Free award removed in TABS
+          <select
+            value={awardId}
+            onChange={(event) => setAwardId(event.currentTarget.value)}
+          >
+            <option value="">Select the award</option>
+            {step.freeAwards.map(({ id, label }) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {kind === "waive" && (
+        <p>Waiving the deletion leaves the deployment as it is.</p>
+      )}
+      <button
+        type="button"
+        disabled={!result}
+        onClick={() =>
+          result && onAction({ type: "resolve-deletion", id: step.id, result })
+        }
+      >
+        {kind === "waive" ? "Confirm deletion waiver" : "Confirm unit removed"}
+      </button>
+    </>
+  );
+}
+
+function TankChoice({
+  step,
+  onAction,
+}: WorkflowProps & {
+  step: Extract<AdvancedStepView, { type: "tank-choice" }>;
+}) {
+  const [optionId, setOptionId] = useState("");
+  return (
+    <>
+      <h3>Choose free tanks for the {titleForArmy(step.army).toLowerCase()}</h3>
+      <p>
+        {step.chooserName} chooses this army’s award. The other army chooses
+        separately.
+      </p>
+      <fieldset className="match-play__choices">
+        <legend>Tank composition</legend>
+        {step.options.map(({ id, label }) => (
+          <label key={id}>
+            <input
+              type="radio"
+              name="tank-composition"
+              checked={optionId === id}
+              onChange={() => setOptionId(id)}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <button
+        type="button"
+        disabled={!step.options.some(({ id }) => id === optionId)}
+        onClick={() => onAction({ type: "choose-tank", id: step.id, optionId })}
+      >
+        Confirm tank award
+      </button>
+    </>
+  );
+}
+
+function RebuildChoice({
+  step,
+  onAction,
+}: WorkflowProps & { step: Extract<AdvancedStepView, { type: "pick-two" }> }) {
+  const [firstFaction, setFirstFaction] = useState("");
+  const [secondFaction, setSecondFaction] = useState("");
+  const allowed = (faction: string) =>
+    step.factions.some(({ id }) => id === faction);
+  const valid =
+    allowed(firstFaction) &&
+    allowed(secondFaction) &&
+    firstFaction !== secondFaction;
+  return (
+    <>
+      <h3>
+        Choose two factions for the {titleForArmy(step.army).toLowerCase()}
+      </h3>
+      <p>
+        {step.chooserName} chooses two different standard factions for the
+        rebuild.
+      </p>
+      {(
+        [
+          ["First faction", firstFaction, secondFaction, setFirstFaction],
+          ["Second faction", secondFaction, firstFaction, setSecondFaction],
+        ] as const
+      ).map(([name, value, otherFaction, setValue]) => (
+        <label key={name} className="match-play__select">
+          {name}
+          <select
+            value={value}
+            onChange={(event) => setValue(event.currentTarget.value)}
+          >
+            <option value="">Select a faction</option>
+            {step.factions.map(({ id, label }) => (
+              <option key={id} value={id} disabled={id === otherFaction}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+      <button
+        type="button"
+        disabled={!valid}
+        onClick={() =>
+          onAction({
+            type: "choose-rebuild-factions",
+            id: step.id,
+            factionIds: [firstFaction, secondFaction],
+          })
+        }
+      >
+        Confirm rebuild factions
+      </button>
+    </>
+  );
+}
+
 function Placement({
   color,
   ownerName,
@@ -557,7 +946,15 @@ function Placement({
       ) : (
         <p>{ownerName} places units in TABS.</p>
       )}
-      <p>Keep existing units and positions in place.</p>
+      {values?.rebuilding ? (
+        <p>
+          Clear previous purchased units and previous free awards from this
+          army, then rebuild using the selected factions. Deploy this round’s
+          required free awards.
+        </p>
+      ) : (
+        <p>Keep existing units and positions in place.</p>
+      )}
       <dl className="match-play__allowance">
         {values?.paidAllowance !== undefined && (
           <div>

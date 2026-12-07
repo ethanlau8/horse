@@ -79,3 +79,5 @@ This original mapping is retained for core coverage; the approved audit-specific
 These checks do not exercise the complete gameplay workflow. Later milestones must cover the integrated scenario behavior and native TABS acceptance.
 
 M3 `tests/e2e/match.spec.ts` exercises an ordinary browser match through five losses and a fresh rematch. It checks saved matches, pending reveal recovery without another random draw (AUD-B05), cumulative allocations and ordinary loss awards, placement, optional actual values, restart without scoring (V31), nonmutating history (V35), and progression without entering an actual value (V36). Native TABS usability and current roster/prices remain unverified by this browser test.
+
+The optional M4 ruleset uses the same committed history and ordinary round sequence. `tests/advanced-play.test.ts` verifies the application path for V05, V08 and V14, a Wacky follow-up without another referral, and exactly one bilateral Flag Bearer award per army. The advanced Chromium flow reopens a pending boundary acknowledgement (AUD-B07). Native TABS behavior and the separate M5 sequential and king workflows require further acceptance.

@@ -9,20 +9,48 @@ import {
 import {
   createLifecycle,
   currentRound,
+  delegatePlacement,
+  exchangeArmies,
   lifecycleActionSchema,
+  matchWinner,
   reduceLifecycle,
   type Lifecycle,
 } from "./lifecycle";
 import { replay, type MatchState } from "./match";
-import { openObligation, type Obligation } from "./obligations";
+import { canDraw, waiveObligation, type Obligation } from "./obligations";
+import {
+  activePhysics,
+  activatePhysics,
+  canSelectSecretAccess,
+  hasSecretAccess,
+  initialEffects,
+  PHYSICS_MODIFIERS,
+  scoreEffectsRound,
+  selectSecretAccess,
+  type AppliedPermanentBonus,
+  type MatchEffects,
+} from "./effects";
+import {
+  addExtraUnitDraws,
+  addWackyReferral,
+  replaceWarriorsForReconstruction,
+  roundDraws,
+} from "./round-draws";
+import {
+  resolveRoundRewards,
+  resolveTankChoice,
+  type RoundRewardIntent,
+} from "./round-rewards";
+import { resolveEnemyDeletion, type Deletion } from "./tactics";
 import { composeRecruitment, type RecruitmentPermission } from "./recruitment";
 import {
   buildWheelPool,
   standardWheelDefinitions,
   wheelDefinitionSchema,
   wheelDefinitionsVersion,
+  wheelContextualExclusions,
 } from "./selection-definitions";
-import type { WheelPool } from "./selection";
+import type { WheelKind, WheelPool } from "./selection";
 
 const id = z.string().min(1);
 const unitPrice = z.strictObject({
@@ -31,7 +59,8 @@ const unitPrice = z.strictObject({
   catalogueVersion: id,
 });
 const snapshotSchema = z.strictObject({
-  version: z.literal("ordinary-v0.3-m3"),
+  version: z.enum(["ordinary-v0.3-m3", "events-v0.3-m4"]),
+  supportsBugDlc: z.boolean().optional(),
   wheelDefinitionsVersion: id,
   wheels: z.strictObject({
     warriors: z.array(wheelDefinitionSchema),
@@ -42,9 +71,13 @@ const snapshotSchema = z.strictObject({
   }),
   units: z.array(unitPrice),
 });
-export function ordinarySnapshot(): z.infer<typeof snapshotSchema> {
+export function ordinarySnapshot(
+  advanced = false,
+  supportsBugDlc = false,
+): z.infer<typeof snapshotSchema> {
   return {
-    version: "ordinary-v0.3-m3",
+    version: advanced ? "events-v0.3-m4" : "ordinary-v0.3-m3",
+    supportsBugDlc: advanced && supportsBugDlc ? true : undefined,
     wheelDefinitionsVersion,
     wheels: standardWheelDefinitions,
     units: referenceCatalogue.units.map(({ id, cost }) => ({
@@ -75,6 +108,26 @@ const playActionSchema = z.union([
     candidate: candidateSchema,
     unit: unitPrice.optional(),
   }),
+  z.strictObject({ type: z.literal("waive-comeback"), obligationId: id }),
+  z.strictObject({
+    type: z.literal("rebuild-factions"),
+    selectionId: id,
+    factions: z.tuple([standardFactionSchema, standardFactionSchema]),
+  }),
+  z.strictObject({ type: z.literal("tank-choice"), choiceId: id, unitId: id }),
+  z.strictObject({
+    type: z.literal("boundary-acknowledged"),
+    instructionId: id,
+  }),
+  z.strictObject({
+    type: z.literal("deletion-confirmed"),
+    selectionId: id,
+    report: z.discriminatedUnion("type", [
+      z.strictObject({ type: z.literal("paid-unit") }),
+      z.strictObject({ type: z.literal("no-legal-target") }),
+      z.strictObject({ type: z.literal("free-unit"), awardId: id }),
+    ]),
+  }),
 ]);
 export type PlayAction = z.infer<typeof playActionSchema>;
 export const playEventSchema = z.strictObject({
@@ -87,75 +140,181 @@ export const playEventSchema = z.strictObject({
 });
 
 type Choice = { playerId: string; chooserId: string };
+type PlayWheel = Exclude<WheelKind, "leaders">;
+const playWheels = ["warriors", "units", "losers", "wacky"] as const;
+type RewardResult = ReturnType<typeof resolveRoundRewards>;
+type SpecialRound = {
+  rewards: readonly RoundRewardIntent[];
+  effects: readonly { id: string; type: "switch" | "delegate" | "boundary" }[];
+  settled: boolean;
+  rebuilds: RewardResult["rebuilds"];
+  rebuildingArmyIds: readonly string[];
+  tankChoices: Readonly<RewardResult["tankChoices"]>;
+  boundaries: readonly string[];
+  deletion?: Deletion;
+  qualifyingLosses?: readonly [number, number];
+};
+const freshSpecial = (): SpecialRound => ({
+  rewards: [],
+  effects: [],
+  settled: false,
+  rebuilds: [],
+  rebuildingArmyIds: [],
+  tankChoices: [],
+  boundaries: [],
+});
 export type PlayState = Omit<MatchState, "status"> & {
   lifecycle: Lifecycle;
   opening?: z.infer<typeof opening>;
-  pools: Record<"warriors" | "units", WheelPool>;
+  pools: Record<PlayWheel, WheelPool>;
   obligations: readonly Obligation[];
   awards: readonly Award[];
   actualValues: Readonly<Record<string, number | undefined>>;
   recruitment: Readonly<Record<string, RecruitmentPermission>>;
   choice?: Choice;
+  effects: MatchEffects;
+  bonuses: readonly AppliedPermanentBonus[];
+  usedLossRounds: readonly number[];
+  special: SpecialRound;
 };
+
+function poolMap(ruleset?: z.infer<typeof snapshotSchema>): PlayState["pools"] {
+  const setup = {
+    milestone:
+      ruleset?.version === "events-v0.3-m4" ? (4 as const) : (3 as const),
+    supportsBugDlc: ruleset?.supportsBugDlc,
+  };
+  return {
+    warriors: buildWheelPool("warriors", setup, ruleset?.wheels),
+    units: buildWheelPool("units", setup, ruleset?.wheels),
+    losers: buildWheelPool("losers", setup, ruleset?.wheels),
+    wacky: buildWheelPool("wacky", setup, ruleset?.wheels),
+  };
+}
 
 export function nextDraw(state: PlayState) {
   if (state.choice || currentRound(state.lifecycle)?.phase !== "preparation")
     return undefined;
-  const obligation = state.obligations.find(
-    ({ status }) => status === "pending" || status === "in-progress",
+  const obligation = state.obligations.find((item) =>
+    canDraw(item, state.obligations, !!matchWinner(state.lifecycle)),
   );
-  return (
-    obligation && {
-      obligation,
-      pool:
-        obligation.poolId === state.pools.warriors.id
-          ? state.pools.warriors
-          : state.pools.units,
-    }
-  );
+  const kind =
+    obligation &&
+    playWheels.find((wheel) => state.pools[wheel].id === obligation.poolId);
+  if (!obligation || !kind) return undefined;
+  const definitions = state.opening?.ruleset.wheels[kind] ?? [];
+  return {
+    obligation,
+    kind,
+    pool: state.pools[kind],
+    context: {
+      excludedEntryIds: wheelContextualExclusions(definitions, {
+        secretPermissionActiveOrScheduled: !canSelectSecretAccess(
+          state.effects,
+        ),
+      }),
+    },
+  };
 }
 
 function roundObligations(state: PlayState, lifecycle: Lifecycle): PlayState {
-  const round = currentRound(lifecycle)!;
-  const obligation = (playerId: string, kind: "warriors" | "units") =>
-    openObligation({
-      id: `round:${round.number}:${kind}:${playerId}`,
-      rule: kind === "units" ? "ordinary-loss" : "ordinary-recruitment",
-      poolId: state.pools[kind].id,
-      recipients: [{ kind: "player", id: playerId }],
-      drawCount: 1,
-      relationship: { kind: "independent" },
-      dependencies: [],
-      waiverAllowed: false,
-    });
-  const obligations = round.priority.map((playerId) =>
-    obligation(playerId, "warriors"),
+  const { obligations, qualifyingLosses } = roundDraws(
+    lifecycle,
+    (kind) => state.pools[kind].id,
+    new Set(state.usedLossRounds),
+    state.opening?.ruleset.version === "events-v0.3-m4",
   );
-  if (round.number > 1)
-    obligations.push(obligation(round.priority[1], "units"));
   return {
     ...state,
     lifecycle,
     obligations,
     recruitment: {},
     choice: undefined,
+    special: { ...freshSpecial(), qualifyingLosses },
   };
 }
 
 function advancePreparation(state: PlayState): PlayState {
   if (
     state.choice ||
-    state.obligations.some(({ status }) => status !== "resolved")
+    state.obligations.some(
+      ({ status }) => !["resolved", "waived", "superseded"].includes(status),
+    )
   )
     return state;
-  const round = currentRound(state.lifecycle)!;
+  const settled = settleSpecial(state);
+  if (
+    settled.special.boundaries.length ||
+    settled.special.rebuilds.length ||
+    settled.special.tankChoices.some(({ status }) => status === "pending")
+  )
+    return settled;
+  const round = currentRound(settled.lifecycle)!;
   return {
-    ...state,
-    lifecycle: reduceLifecycle(state.lifecycle, {
+    ...settled,
+    lifecycle: reduceLifecycle(settled.lifecycle, {
       type: "finish-preparation",
       roundNumber: round.number,
     }),
   };
+}
+
+function settleSpecial(state: PlayState): PlayState {
+  if (state.special.settled) return state;
+  let lifecycle = state.lifecycle;
+  const boundaries: string[] = [];
+  for (const effect of state.special.effects) {
+    if (effect.type === "switch") lifecycle = exchangeArmies(lifecycle);
+    else if (effect.type === "delegate")
+      lifecycle = delegatePlacement(lifecycle);
+    else boundaries.push(effect.id);
+  }
+  const finalRewards = resolveRoundRewards({
+    awards: state.awards,
+    bonuses: state.bonuses,
+    assignments: lifecycle.ownership,
+    intents: state.special.rewards,
+    resolveUnit: (id) =>
+      state.opening?.ruleset.units.find((unit) => unit.id === id),
+  });
+  const actualValues = { ...state.actualValues };
+  for (const { armyId } of finalRewards.rebuilds) delete actualValues[armyId];
+  const recruitment = Object.fromEntries(
+    Object.entries(state.recruitment).map(([playerId, permission]) => [
+      playerId,
+      hasSecretAccess(state.effects)
+        ? {
+            ...permission,
+            additiveFactions: [
+              ...new Set([...permission.additiveFactions, "Secret" as const]),
+            ],
+          }
+        : permission,
+    ]),
+  );
+  return {
+    ...state,
+    lifecycle,
+    actualValues,
+    recruitment,
+    awards: finalRewards.awards,
+    bonuses: finalRewards.bonuses,
+    special: {
+      ...state.special,
+      settled: true,
+      rebuilds: finalRewards.rebuilds,
+      rebuildingArmyIds: finalRewards.rebuilds.map(({ armyId }) => armyId),
+      tankChoices: finalRewards.tankChoices,
+      boundaries,
+    },
+  };
+}
+
+function appendReward(state: PlayState, reward: RoundRewardIntent) {
+  return advancePreparation({
+    ...state,
+    special: { ...state.special, rewards: [...state.special.rewards, reward] },
+  });
 }
 
 function confirmCandidate(
@@ -169,7 +328,9 @@ function confirmCandidate(
     draw.pool,
     action.candidate,
   );
-  const kind = pool.id === state.pools.warriors.id ? "warriors" : "units";
+  if (draw.context.excludedEntryIds.includes(action.candidate.entryId))
+    throw new Error("The selected outcome is no longer eligible.");
+  const { kind } = draw;
   const entry = draw.pool.entries.find(
     ({ id }) => id === action.candidate.entryId,
   );
@@ -177,16 +338,23 @@ function confirmCandidate(
     ({ id }) => id === action.candidate.entryId,
   );
   if (!entry?.enabled || !definition)
-    throw new Error("This outcome is unavailable in the ordinary ruleset.");
+    throw new Error("This outcome is unavailable in this ruleset.");
   const next: PlayState = {
     ...state,
     pools: { ...state.pools, [kind]: pool },
     obligations: state.obligations.map((value) =>
       value.id === obligation.id ? obligation : value,
     ),
+    usedLossRounds:
+      obligation.rule === "comeback" && state.special.qualifyingLosses
+        ? [...state.usedLossRounds, ...state.special.qualifyingLosses]
+        : state.usedLossRounds,
   };
   const playerId = obligation.recipients[0].id;
   const operation = definition.operation;
+  const id = action.candidate.id;
+  const number = currentRound(state.lifecycle)!.number;
+  const poolFor = (kind: PlayWheel) => state.pools[kind].id;
   let permission: RecruitmentPermission;
   switch (operation.type) {
     case "select-unit": {
@@ -201,6 +369,13 @@ function confirmCandidate(
         action.unit.catalogueVersion !== recorded.catalogueVersion
       )
         throw new Error("The selected award is missing its recorded price.");
+      if (state.opening?.ruleset.version === "events-v0.3-m4")
+        return appendReward(next, {
+          type: "personal-unit",
+          id,
+          playerId,
+          unitId: recorded.id,
+        });
       const award = generateAward({
         id: action.candidate.id,
         source: { type: "selection", id: action.candidate.id },
@@ -248,8 +423,103 @@ function confirmCandidate(
           : next.lifecycle.playerIds.find((id) => id !== playerId)!;
       return { ...next, choice: { playerId, chooserId } };
     }
+    case "request-wacky":
+      return {
+        ...next,
+        obligations: addWackyReferral(next.obligations, obligation, poolFor),
+      };
+    case "request-units": {
+      if (operation.count !== 5)
+        throw new Error("A comeback grants five additional unit draws.");
+      return {
+        ...next,
+        obligations: addExtraUnitDraws(next.obligations, obligation, poolFor),
+      };
+    }
+    case "grant-bonus":
+      return appendReward(next, {
+        type: "personal-bonus",
+        id,
+        playerId,
+        points: operation.points,
+      });
+    case "reconstruct": {
+      if (operation.variant !== "pick-two")
+        throw new Error("This reconstruction variant is unavailable.");
+      return appendReward(
+        {
+          ...next,
+          obligations: replaceWarriorsForReconstruction(
+            next.obligations,
+            obligation,
+          ),
+        },
+        { type: "reconstruction", id, playerId },
+      );
+    }
+    case "delete-enemy":
+      return advancePreparation({
+        ...next,
+        special: {
+          ...next.special,
+          deletion: { id, beneficiaryId: playerId, roundNumber: number },
+        },
+      });
+    case "switch-armies":
+    case "delegate-placement":
+    case "rotate-boundary": {
+      const type =
+        operation.type === "switch-armies"
+          ? "switch"
+          : operation.type === "delegate-placement"
+            ? "delegate"
+            : "boundary";
+      return advancePreparation({
+        ...next,
+        special: {
+          ...next.special,
+          effects: [...next.special.effects, { id, type }],
+        },
+      });
+    }
+    case "grant-secret-permission":
+      return advancePreparation({
+        ...next,
+        effects: selectSecretAccess(next.effects, {
+          id,
+          roundNumber: number,
+          afterFirstSequentialPlacement: false,
+        }),
+      });
+    case "activate-physics":
+      return advancePreparation({
+        ...next,
+        effects: activatePhysics(next.effects, {
+          id,
+          kind: operation.modifier,
+          supported: next.opening?.ruleset.supportsBugDlc
+            ? PHYSICS_MODIFIERS
+            : [],
+        }),
+      });
+    case "award-units": {
+      if (operation.unitId !== "legacy:flag-bearer" || operation.count !== 3)
+        throw new Error("Unsupported fixed award definition.");
+      return appendReward(next, { type: "flag-bearers", id });
+    }
+    case "choose-unit-award": {
+      const [daVinci, tank] = operation.choices;
+      if (
+        daVinci.unitId !== "renaissance:da-vinci-tank" ||
+        daVinci.count !== 3 ||
+        tank.unitId !== "legacy:tank" ||
+        tank.count !== 2
+      )
+        throw new Error("Unsupported tank composition definition.");
+      return appendReward(next, { type: "tank-composition", id });
+    }
     default:
-      throw new Error("This outcome has no ordinary ruleset operation.");
+      throw new Error("This outcome requires a later ruleset operation.");
   }
   return advancePreparation({
     ...next,
@@ -272,20 +542,10 @@ function reducePlay(state: PlayState, action: PlayAction): PlayState {
         throw new Error("Opening dice do not match the recorded priority.");
       if (action.method !== "dice" && action.rolls)
         throw new Error("Only dice initiative stores dice rolls.");
-      const configured = {
+      const configured: PlayState = {
         ...state,
-        pools: {
-          warriors: buildWheelPool(
-            "warriors",
-            { milestone: 3 },
-            action.ruleset.wheels,
-          ),
-          units: buildWheelPool(
-            "units",
-            { milestone: 3 },
-            action.ruleset.wheels,
-          ),
-        },
+        pools: poolMap(action.ruleset),
+        opening: action,
       };
       return {
         ...roundObligations(
@@ -300,6 +560,103 @@ function reducePlay(state: PlayState, action: PlayAction): PlayState {
     }
     case "candidate-confirmed":
       return confirmCandidate(state, action);
+    case "waive-comeback": {
+      const draw = nextDraw(state);
+      if (
+        draw?.obligation.id !== action.obligationId ||
+        draw.obligation.rule !== "comeback" ||
+        !state.special.qualifyingLosses
+      )
+        throw new Error("That comeback is not awaiting resolution.");
+      const waived = waiveObligation(draw.obligation);
+      return advancePreparation({
+        ...state,
+        usedLossRounds: [
+          ...state.usedLossRounds,
+          ...state.special.qualifyingLosses,
+        ],
+        obligations: state.obligations.map((obligation) =>
+          obligation.id === waived.id ? waived : obligation,
+        ),
+      });
+    }
+    case "rebuild-factions": {
+      const rebuild = state.special.rebuilds[0];
+      if (!rebuild || rebuild.id !== action.selectionId)
+        throw new Error(
+          "That reconstruction is not awaiting a faction choice.",
+        );
+      return advancePreparation({
+        ...state,
+        special: {
+          ...state.special,
+          rebuilds: state.special.rebuilds.slice(1),
+        },
+        recruitment: {
+          ...state.recruitment,
+          [rebuild.playerId]: composeRecruitment(
+            { type: "choice", count: 2, factions: action.factions },
+            hasSecretAccess(state.effects) ? ["Secret"] : [],
+          ),
+        },
+      });
+    }
+    case "tank-choice": {
+      const choice = state.special.tankChoices.find(
+        ({ status }) => status === "pending",
+      );
+      if (!choice || choice.id !== action.choiceId)
+        throw new Error("That army is not awaiting a tank choice.");
+      const { awards, tankChoices } = resolveTankChoice(
+        { awards: state.awards, tankChoices: state.special.tankChoices },
+        {
+          choiceId: choice.id,
+          playerId: choice.playerId,
+          unitId: action.unitId,
+        },
+      );
+      return advancePreparation({
+        ...state,
+        awards,
+        special: { ...state.special, tankChoices },
+      });
+    }
+    case "boundary-acknowledged": {
+      if (state.special.boundaries[0] !== action.instructionId)
+        throw new Error("That boundary instruction is not pending.");
+      return advancePreparation({
+        ...state,
+        special: {
+          ...state.special,
+          boundaries: state.special.boundaries.slice(1),
+        },
+      });
+    }
+    case "deletion-confirmed": {
+      const pending = state.special.deletion;
+      if (!pending || pending.id !== action.selectionId)
+        throw new Error("That deletion is not pending.");
+      const { awards, targetArmyId } = resolveEnemyDeletion(
+        state.lifecycle,
+        state.awards,
+        pending,
+        action.report,
+        false,
+      );
+      const actualValues = { ...state.actualValues };
+      if (action.report.type !== "no-legal-target")
+        delete actualValues[targetArmyId];
+      return {
+        ...state,
+        awards,
+        actualValues,
+        special: { ...state.special, deletion: undefined },
+        lifecycle: reduceLifecycle(state.lifecycle, {
+          type: "finish-intermission",
+          roundNumber: pending.roundNumber,
+        }),
+      };
+    }
     case "faction-chosen": {
       if (!state.choice) throw new Error("No faction choice is pending.");
       return advancePreparation({
@@ -319,7 +676,10 @@ function reducePlay(state: PlayState, action: PlayAction): PlayState {
       return roundObligations(state, reduceLifecycle(state.lifecycle, action));
     case "confirm-placement": {
       let lifecycle = reduceLifecycle(state.lifecycle, action);
-      if (currentRound(lifecycle)?.phase === "intermission")
+      if (
+        currentRound(lifecycle)?.phase === "intermission" &&
+        !state.special.deletion
+      )
         lifecycle = reduceLifecycle(lifecycle, {
           type: "finish-intermission",
           roundNumber: action.roundNumber,
@@ -342,6 +702,18 @@ function reducePlay(state: PlayState, action: PlayAction): PlayState {
     case "finish-preparation":
     case "finish-intermission":
       throw new Error("This action is controlled by progression.");
+    case "report-result": {
+      const lifecycle = reduceLifecycle(state.lifecycle, action);
+      return {
+        ...state,
+        lifecycle,
+        effects: scoreEffectsRound(
+          state.effects,
+          action.roundNumber,
+          !!matchWinner(lifecycle),
+        ),
+      };
+    }
     default:
       return { ...state, lifecycle: reduceLifecycle(state.lifecycle, action) };
   }
@@ -366,14 +738,15 @@ export function replayPlay(history: unknown[]): PlayState {
         },
       ],
     }),
-    pools: {
-      warriors: buildWheelPool("warriors", { milestone: 3 }),
-      units: buildWheelPool("units", { milestone: 3 }),
-    },
+    pools: poolMap(),
     obligations: [],
     awards: [],
     actualValues: {},
     recruitment: {},
+    effects: initialEffects(),
+    bonuses: [],
+    usedLossRounds: [],
+    special: freshSpecial(),
   };
   const commandIds = new Set([
     z.object({ commandId: z.uuid() }).parse(history[0]).commandId,
@@ -403,3 +776,6 @@ export function recordedUnit(
 }
 
 export { standardFactions };
+
+export const physicsForBattle = (state: PlayState) =>
+  activePhysics(state.effects);
