@@ -119,6 +119,7 @@ describe("M1 foundation", () => {
       expect(await store.append(accepted)).toEqual({
         appended: false,
         state: first.state,
+        session: { revision: 0, value: null },
       });
     } finally {
       store.close();

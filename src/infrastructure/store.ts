@@ -7,13 +7,15 @@ import {
 
 export class StoreError extends Error {}
 type EventEnvelope = { matchId: string; commandId: string; sequence: number };
+type Session = { revision: number; value: unknown };
 type AppendOptions<T extends { revision: number }> = {
   matchId: string;
   commandId: string;
   expectedRevision: number;
   command: unknown;
-  propose: (history: unknown[]) => readonly EventEnvelope[];
+  propose: (history: unknown[], session: Session) => readonly EventEnvelope[];
   project: (history: unknown[]) => T;
+  session?: { expectedRevision: number; update: (session: unknown) => unknown };
 };
 export class MatchStore {
   constructor(private db: IDBDatabase) {}
@@ -51,7 +53,7 @@ export class MatchStore {
   }
   async append<T extends { revision: number }>(
     options: AppendOptions<T>,
-  ): Promise<{ state: T; appended: boolean }> {
+  ): Promise<{ state: T; appended: boolean; session: Session }> {
     const { matchId, commandId, expectedRevision, command, propose, project } =
       options;
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
@@ -68,11 +70,15 @@ export class MatchStore {
       const existing = matches.get(matchId);
       const history = events.getAll(this.historyRange(matchId));
       let failure: unknown;
-      let result: { state: T; appended: boolean };
+      let result: { state: T; appended: boolean; session: Session };
       history.onsuccess = () => {
         try {
           const entries = history.result;
           const revision = existing.result?.revision ?? 0;
+          const session: Session = existing.result?.session ?? {
+            revision: 0,
+            value: null,
+          };
           if (entries.length !== revision)
             throw new StoreError("Saved match is inconsistent.");
           if (previous.result) {
@@ -84,14 +90,20 @@ export class MatchStore {
                 "Command ID was already used for a different action.",
               );
             }
-            result = { state: project(entries), appended: false };
+            result = { state: project(entries), appended: false, session };
             return;
           }
           if (revision !== expectedRevision)
             throw new StoreError("Match revision is stale.");
-          const batch = propose(entries);
           if (
-            !batch.length ||
+            options.session &&
+            (!existing.result ||
+              options.session.expectedRevision !== session.revision)
+          )
+            throw new StoreError("Pending session revision is stale.");
+          const batch = propose(entries, session);
+          if (
+            (!batch.length && !options.session) ||
             !batch.every(
               (event, index) =>
                 event.matchId === matchId &&
@@ -104,9 +116,19 @@ export class MatchStore {
           if (state.revision !== revision + batch.length)
             throw new StoreError("Projected revision is inconsistent.");
           for (const event of batch) events.add(event);
-          matches.put({ id: matchId, revision: state.revision });
+          const updatedSession = options.session
+            ? {
+                revision: session.revision + 1,
+                value: options.session.update(session.value),
+              }
+            : session;
+          matches.put({
+            id: matchId,
+            revision: state.revision,
+            session: updatedSession,
+          });
           commands.add({ id: commandId, command });
-          result = { state, appended: true };
+          result = { state, appended: true, session: updatedSession };
         } catch (error) {
           failure = error;
           tx.abort();
@@ -124,6 +146,12 @@ export class MatchStore {
     return IDBKeyRange.bound([matchId, 0], [matchId, Number.MAX_SAFE_INTEGER]);
   }
   async load(matchId: string): Promise<MatchState> {
+    return (await this.read(matchId, replay)).state;
+  }
+  async read<T extends { id: string; revision: number }>(
+    matchId: string,
+    project: (history: unknown[]) => T,
+  ): Promise<{ state: T; session: Session }> {
     return new Promise((resolve, reject) => {
       const tx = this.db.transaction(["matches", "events"], "readonly");
       const meta = tx.objectStore("matches").get(matchId);
@@ -132,14 +160,17 @@ export class MatchStore {
         .getAll(this.historyRange(matchId));
       tx.oncomplete = () => {
         try {
-          const state = replay(history.result);
+          const state = project(history.result);
           if (
             !meta.result ||
             meta.result.revision !== state.revision ||
             state.id !== matchId
           )
             throw new StoreError("Saved match is inconsistent.");
-          resolve(state);
+          resolve({
+            state,
+            session: meta.result.session ?? { revision: 0, value: null },
+          });
         } catch (e) {
           reject(e);
         }

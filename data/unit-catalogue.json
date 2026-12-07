@@ -5,6 +5,7 @@
   "source": "Point Counter Template (private historical source; link omitted)",
   "units": [
     {
+      "id": "tribal:clubber",
       "name": "Clubber",
       "faction": "Tribal",
       "cost": 70,
@@ -15,6 +16,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "tribal:protector",
       "name": "Protector",
       "faction": "Tribal",
       "cost": 80,
@@ -25,6 +27,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "tribal:spear-thrower",
       "name": "Spear Thrower",
       "faction": "Tribal",
       "cost": 120,
@@ -35,6 +38,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "tribal:stoner",
       "name": "Stoner",
       "faction": "Tribal",
       "cost": 160,
@@ -45,6 +49,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "tribal:bone-mage",
       "name": "Bone Mage",
       "faction": "Tribal",
       "cost": 300,
@@ -55,6 +60,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "tribal:chieftain",
       "name": "Chieftain",
       "faction": "Tribal",
       "cost": 400,
@@ -65,6 +71,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "tribal:mammoth",
       "name": "Mammoth",
       "faction": "Tribal",
       "cost": 2200,
@@ -75,6 +82,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "farmer:halfling",
       "name": "Halfling",
       "faction": "Farmer",
       "cost": 50,
@@ -85,6 +93,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "farmer:farmer",
       "name": "Farmer",
       "faction": "Farmer",
       "cost": 80,
@@ -95,6 +104,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "farmer:hay-baler",
       "name": "Hay Baler",
       "faction": "Farmer",
       "cost": 140,
@@ -105,6 +115,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "farmer:potionseller",
       "name": "Potionseller",
       "faction": "Farmer",
       "cost": 340,
@@ -115,6 +126,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "farmer:harvester",
       "name": "Harvester",
       "faction": "Farmer",
       "cost": 500,
@@ -125,6 +137,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "farmer:wheelbarrow",
       "name": "Wheelbarrow",
       "faction": "Farmer",
       "cost": 1000,
@@ -135,6 +148,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "farmer:scarecrow",
       "name": "Scarecrow",
       "faction": "Farmer",
       "cost": 1200,
@@ -145,6 +159,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "medieval:bard",
       "name": "Bard",
       "faction": "Medieval",
       "cost": 60,
@@ -155,6 +170,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "medieval:squire",
       "name": "Squire",
       "faction": "Medieval",
       "cost": 100,
@@ -165,6 +181,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "medieval:archer",
       "name": "Archer",
       "faction": "Medieval",
       "cost": 140,
@@ -175,6 +192,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "medieval:healer",
       "name": "Healer",
       "faction": "Medieval",
       "cost": 180,
@@ -185,6 +203,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "medieval:knight",
       "name": "Knight",
       "faction": "Medieval",
       "cost": 650,
@@ -195,6 +214,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "medieval:catapult",
       "name": "Catapult",
       "faction": "Medieval",
       "cost": 1000,
@@ -205,6 +225,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "medieval:the-king",
       "name": "The King",
       "faction": "Medieval",
       "cost": 1500,
@@ -215,6 +236,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "ancient:shield-bearer",
       "name": "Shield Bearer",
       "faction": "Ancient",
       "cost": 100,
@@ -225,6 +247,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "ancient:sarissa",
       "name": "Sarissa",
       "faction": "Ancient",
       "cost": 120,
@@ -235,6 +258,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "ancient:hoplite",
       "name": "Hoplite",
       "faction": "Ancient",
       "cost": 180,
@@ -245,6 +269,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "ancient:snake-archer",
       "name": "Snake Archer",
       "faction": "Ancient",
       "cost": 300,
@@ -255,6 +280,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "ancient:ballista",
       "name": "Ballista",
       "faction": "Ancient",
       "cost": 900,
@@ -265,6 +291,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "ancient:minotaur",
       "name": "Minotaur",
       "faction": "Ancient",
       "cost": 1600,
@@ -275,6 +302,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "ancient:zeus",
       "name": "Zeus",
       "faction": "Ancient",
       "cost": 2000,
@@ -285,6 +313,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "viking:headbutter",
       "name": "Headbutter",
       "faction": "Viking",
       "cost": 90,
@@ -295,6 +324,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "viking:ice-archer",
       "name": "Ice Archer",
       "faction": "Viking",
       "cost": 160,
@@ -305,6 +335,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "viking:brawler",
       "name": "Brawler",
       "faction": "Viking",
       "cost": 220,
@@ -315,6 +346,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "viking:berserker",
       "name": "Berserker",
       "faction": "Viking",
       "cost": 250,
@@ -325,6 +357,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "viking:valkyrie",
       "name": "Valkyrie",
       "faction": "Viking",
       "cost": 500,
@@ -335,6 +368,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "viking:longship",
       "name": "Longship",
       "faction": "Viking",
       "cost": 1000,
@@ -345,6 +379,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "viking:jarl",
       "name": "Jarl",
       "faction": "Viking",
       "cost": 1500,
@@ -355,6 +390,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "dynasty:samurai",
       "name": "Samurai",
       "faction": "Dynasty",
       "cost": 140,
@@ -365,6 +401,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "dynasty:firework-archer",
       "name": "Firework Archer",
       "faction": "Dynasty",
       "cost": 180,
@@ -375,6 +412,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "dynasty:monk",
       "name": "Monk",
       "faction": "Dynasty",
       "cost": 250,
@@ -385,6 +423,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "dynasty:ninja",
       "name": "Ninja",
       "faction": "Dynasty",
       "cost": 500,
@@ -395,6 +434,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "dynasty:dragon",
       "name": "Dragon",
       "faction": "Dynasty",
       "cost": 1000,
@@ -405,6 +445,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "dynasty:hwacha",
       "name": "Hwacha",
       "faction": "Dynasty",
       "cost": 1500,
@@ -415,6 +456,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "dynasty:monkey-king",
       "name": "Monkey King",
       "faction": "Dynasty",
       "cost": 2000,
@@ -425,6 +467,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "renaissance:painter",
       "name": "Painter",
       "faction": "Renaissance",
       "cost": 50,
@@ -435,6 +478,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "renaissance:fencer",
       "name": "Fencer",
       "faction": "Renaissance",
       "cost": 150,
@@ -445,6 +489,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "renaissance:balloon-archer",
       "name": "Balloon Archer",
       "faction": "Renaissance",
       "cost": 200,
@@ -455,6 +500,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "renaissance:musketeer",
       "name": "Musketeer",
       "faction": "Renaissance",
       "cost": 250,
@@ -465,6 +511,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "renaissance:halberd",
       "name": "Halberd",
       "faction": "Renaissance",
       "cost": 400,
@@ -475,6 +522,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "renaissance:jouster",
       "name": "Jouster",
       "faction": "Renaissance",
       "cost": 1000,
@@ -485,6 +533,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "renaissance:da-vinci-tank",
       "name": "Da Vinci Tank",
       "faction": "Renaissance",
       "cost": 4000,
@@ -495,6 +544,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "pirate:flintlock",
       "name": "Flintlock",
       "faction": "Pirate",
       "cost": 100,
@@ -505,6 +555,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "pirate:blunderbuss",
       "name": "Blunderbuss",
       "faction": "Pirate",
       "cost": 160,
@@ -515,6 +566,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "pirate:bomb-thrower",
       "name": "Bomb Thrower",
       "faction": "Pirate",
       "cost": 250,
@@ -525,6 +577,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "pirate:harpooner",
       "name": "Harpooner",
       "faction": "Pirate",
       "cost": 300,
@@ -535,6 +588,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "pirate:cannon",
       "name": "Cannon",
       "faction": "Pirate",
       "cost": 1000,
@@ -545,6 +599,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "pirate:captain",
       "name": "Captain",
       "faction": "Pirate",
       "cost": 1500,
@@ -555,6 +610,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "pirate:pirate-queen",
       "name": "Pirate Queen",
       "faction": "Pirate",
       "cost": 2500,
@@ -565,6 +621,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "spooky:skeleton-warrior",
       "name": "Skeleton Warrior",
       "faction": "Spooky",
       "cost": 80,
@@ -575,6 +632,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "spooky:skeleton-archer",
       "name": "Skeleton Archer",
       "faction": "Spooky",
       "cost": 180,
@@ -585,6 +643,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "spooky:candlehead",
       "name": "Candlehead",
       "faction": "Spooky",
       "cost": 200,
@@ -595,6 +654,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "spooky:vampire",
       "name": "Vampire",
       "faction": "Spooky",
       "cost": 200,
@@ -605,6 +665,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "spooky:pumpkin-catapult",
       "name": "Pumpkin Catapult",
       "faction": "Spooky",
       "cost": 1000,
@@ -615,6 +676,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "spooky:swordcaster",
       "name": "Swordcaster",
       "faction": "Spooky",
       "cost": 1000,
@@ -625,6 +687,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "spooky:reaper",
       "name": "Reaper",
       "faction": "Spooky",
       "cost": 2500,
@@ -635,6 +698,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "wild-west:dynamite-thrower",
       "name": "Dynamite Thrower",
       "faction": "Wild West",
       "cost": 100,
@@ -645,6 +709,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "wild-west:miner",
       "name": "Miner",
       "faction": "Wild West",
       "cost": 200,
@@ -655,6 +720,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "wild-west:cactus",
       "name": "Cactus",
       "faction": "Wild West",
       "cost": 432,
@@ -665,6 +731,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "wild-west:gunslinger",
       "name": "Gunslinger",
       "faction": "Wild West",
       "cost": 650,
@@ -675,6 +742,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "wild-west:lasso",
       "name": "Lasso",
       "faction": "Wild West",
       "cost": 740,
@@ -685,6 +753,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "wild-west:deadeye",
       "name": "Deadeye",
       "faction": "Wild West",
       "cost": 900,
@@ -695,6 +764,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "wild-west:quick-draw",
       "name": "Quick Draw",
       "faction": "Wild West",
       "cost": 1200,
@@ -705,6 +775,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-good:devout-gauntlet",
       "name": "Devout Gauntlet",
       "faction": "Fantasy Good",
       "cost": 200,
@@ -715,6 +786,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-good:celestial-aegis",
       "name": "Celestial Aegis",
       "faction": "Fantasy Good",
       "cost": 300,
@@ -725,6 +797,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-good:radiant-glaive",
       "name": "Radiant Glaive",
       "faction": "Fantasy Good",
       "cost": 500,
@@ -735,6 +808,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-good:righteous-paladin",
       "name": "Righteous Paladin",
       "faction": "Fantasy Good",
       "cost": 800,
@@ -745,6 +819,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-good:divine-arbiter",
       "name": "Divine Arbiter",
       "faction": "Fantasy Good",
       "cost": 1000,
@@ -755,6 +830,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-good:sacred-elephant",
       "name": "Sacred Elephant",
       "faction": "Fantasy Good",
       "cost": 2000,
@@ -765,6 +841,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-good:chronomancer",
       "name": "Chronomancer",
       "faction": "Fantasy Good",
       "cost": 3000,
@@ -775,6 +852,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "fantasy-evil:shadow-walker",
       "name": "Shadow Walker",
       "faction": "Fantasy Evil",
       "cost": 200,
@@ -785,6 +863,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-evil:exiled-sentinel",
       "name": "Exiled Sentinel",
       "faction": "Fantasy Evil",
       "cost": 300,
@@ -795,6 +874,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-evil:mad-mechanic",
       "name": "Mad Mechanic",
       "faction": "Fantasy Evil",
       "cost": 500,
@@ -805,6 +885,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-evil:void-cultist",
       "name": "Void Cultist",
       "faction": "Fantasy Evil",
       "cost": 800,
@@ -815,6 +896,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-evil:tempest-lich",
       "name": "Tempest Lich",
       "faction": "Fantasy Evil",
       "cost": 1000,
@@ -825,6 +907,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-evil:death-bringer",
       "name": "Death Bringer",
       "faction": "Fantasy Evil",
       "cost": 2000,
@@ -835,6 +918,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "fantasy-evil:void-monarch",
       "name": "Void Monarch",
       "faction": "Fantasy Evil",
       "cost": 3000,
@@ -845,6 +929,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "legacy:peasant",
       "name": "Peasant",
       "faction": "Legacy",
       "cost": 30,
@@ -855,6 +940,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:banner-bearer",
       "name": "Banner Bearer",
       "faction": "Legacy",
       "cost": 100,
@@ -865,6 +951,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:poacher",
       "name": "Poacher",
       "faction": "Legacy",
       "cost": 120,
@@ -875,6 +962,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:blowdarter",
       "name": "Blowdarter",
       "faction": "Legacy",
       "cost": 220,
@@ -885,6 +973,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:pike",
       "name": "Pike",
       "faction": "Legacy",
       "cost": 300,
@@ -895,6 +984,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:barrel-roller",
       "name": "Barrel Roller",
       "faction": "Legacy",
       "cost": 350,
@@ -905,6 +995,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:boxer",
       "name": "Boxer",
       "faction": "Legacy",
       "cost": 450,
@@ -915,6 +1006,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:flag-bearer",
       "name": "Flag Bearer",
       "faction": "Legacy",
       "cost": 500,
@@ -925,6 +1017,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:pharaoh",
       "name": "Pharaoh",
       "faction": "Legacy",
       "cost": 750,
@@ -935,6 +1028,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:wizard",
       "name": "Wizard",
       "faction": "Legacy",
       "cost": 1200,
@@ -945,6 +1039,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:chariot",
       "name": "Chariot",
       "faction": "Legacy",
       "cost": 1800,
@@ -955,6 +1050,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:thor",
       "name": "Thor",
       "faction": "Legacy",
       "cost": 2200,
@@ -965,6 +1061,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "legacy:tank",
       "name": "Tank",
       "faction": "Legacy",
       "cost": 6000,
@@ -975,6 +1072,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "legacy:super-boxer",
       "name": "Super Boxer",
       "faction": "Legacy",
       "cost": 10000,
@@ -985,6 +1083,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:dark-peasant",
       "name": "Dark Peasant",
       "faction": "Legacy",
       "cost": 9999999,
@@ -995,6 +1094,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "legacy:super-peasant",
       "name": "Super Peasant",
       "faction": "Legacy",
       "cost": 9999999,
@@ -1005,6 +1105,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:ballooner",
       "name": "Ballooner",
       "faction": "Secret",
       "cost": 120,
@@ -1015,6 +1116,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:bomb-on-a-stick",
       "name": "Bomb on a Stick",
       "faction": "Secret",
       "cost": 150,
@@ -1025,6 +1127,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:fan-bearer",
       "name": "Fan Bearer",
       "faction": "Secret",
       "cost": 200,
@@ -1035,6 +1138,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:raptor",
       "name": "Raptor",
       "faction": "Secret",
       "cost": 200,
@@ -1045,6 +1149,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:the-teacher",
       "name": "The Teacher",
       "faction": "Secret",
       "cost": 200,
@@ -1055,6 +1160,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:jester",
       "name": "Jester",
       "faction": "Secret",
       "cost": 300,
@@ -1065,6 +1171,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:ball-n-chain",
       "name": "Ball 'n' Chain",
       "faction": "Secret",
       "cost": 350,
@@ -1075,6 +1182,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:chu-ko-nu",
       "name": "Chu Ko Nu",
       "faction": "Secret",
       "cost": 350,
@@ -1085,6 +1193,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:executioner",
       "name": "Executioner",
       "faction": "Secret",
       "cost": 350,
@@ -1095,6 +1204,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:shouter",
       "name": "Shouter",
       "faction": "Secret",
       "cost": 400,
@@ -1105,6 +1215,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:taekwondo",
       "name": "Taekwondo",
       "faction": "Secret",
       "cost": 400,
@@ -1115,6 +1226,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:raptor-rider",
       "name": "Raptor Rider",
       "faction": "Secret",
       "cost": 450,
@@ -1125,6 +1237,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:cheerleader",
       "name": "Cheerleader",
       "faction": "Secret",
       "cost": 500,
@@ -1135,6 +1248,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:cupid",
       "name": "Cupid",
       "faction": "Secret",
       "cost": 500,
@@ -1145,6 +1259,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:mace-spinner",
       "name": "Mace Spinner",
       "faction": "Secret",
       "cost": 500,
@@ -1155,6 +1270,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:clams",
       "name": "CLAMS",
       "faction": "Secret",
       "cost": 500,
@@ -1165,6 +1281,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:present-elf",
       "name": "Present Elf",
       "faction": "Secret",
       "cost": 500,
@@ -1175,6 +1292,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:ice-mage",
       "name": "Ice Mage",
       "faction": "Secret",
       "cost": 650,
@@ -1185,6 +1303,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:infernal-whip",
       "name": "Infernal Whip",
       "faction": "Secret",
       "cost": 800,
@@ -1195,6 +1314,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:bank-robbers",
       "name": "Bank Robbers",
       "faction": "Secret",
       "cost": 850,
@@ -1205,6 +1325,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:witch",
       "name": "Witch",
       "faction": "Secret",
       "cost": 1000,
@@ -1215,6 +1336,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:banshee",
       "name": "Banshee",
       "faction": "Secret",
       "cost": 1100,
@@ -1225,6 +1347,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:necromancer",
       "name": "Necromancer",
       "faction": "Secret",
       "cost": 1200,
@@ -1235,6 +1358,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:solar-architect",
       "name": "Solar Architect",
       "faction": "Secret",
       "cost": 1200,
@@ -1245,6 +1369,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:wheelbarrow-dragon",
       "name": "Wheelbarrow Dragon",
       "faction": "Secret",
       "cost": 1400,
@@ -1255,6 +1380,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:bomb-cannon",
       "name": "Bomb Cannon",
       "faction": "Secret",
       "cost": 1500,
@@ -1265,6 +1391,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:skeleton-giant",
       "name": "Skeleton Giant",
       "faction": "Secret",
       "cost": 1700,
@@ -1275,6 +1402,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:cavalry",
       "name": "Cavalry",
       "faction": "Secret",
       "cost": 1800,
@@ -1285,6 +1413,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:vlad",
       "name": "Vlad",
       "faction": "Secret",
       "cost": 1800,
@@ -1295,6 +1424,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:gatling-gun",
       "name": "Gatling Gun",
       "faction": "Secret",
       "cost": 2000,
@@ -1305,6 +1435,7 @@
       "leaders_wheel": false
     },
     {
+      "id": "secret:blackbeard",
       "name": "Blackbeard",
       "faction": "Secret",
       "cost": 2600,
@@ -1315,6 +1446,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "secret:samurai-giant",
       "name": "Samurai Giant",
       "faction": "Secret",
       "cost": 3000,
@@ -1325,6 +1457,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "secret:ullr",
       "name": "Ullr",
       "faction": "Secret",
       "cost": 3000,
@@ -1335,6 +1468,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "secret:lady-red-jade",
       "name": "Lady Red Jade",
       "faction": "Secret",
       "cost": 3500,
@@ -1345,6 +1479,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "secret:sensei",
       "name": "Sensei",
       "faction": "Secret",
       "cost": 3500,
@@ -1355,6 +1490,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "secret:shogun",
       "name": "Shogun",
       "faction": "Secret",
       "cost": 3500,
@@ -1365,6 +1501,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "secret:tree-giant",
       "name": "Tree Giant",
       "faction": "Secret",
       "cost": 4000,
@@ -1375,6 +1512,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "secret:artemis",
       "name": "Artemis",
       "faction": "Secret",
       "cost": 5500,
@@ -1385,6 +1523,7 @@
       "leaders_wheel": true
     },
     {
+      "id": "secret:ice-giant",
       "name": "Ice Giant",
       "faction": "Secret",
       "cost": 6000,

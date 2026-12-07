@@ -1,0 +1,266 @@
+{
+  "version": "0.3",
+  "warriors": [
+    {
+      "id": "ancient",
+      "label": "Ancient",
+      "operation": { "type": "recruit-faction", "faction": "Ancient" }
+    },
+    {
+      "id": "dynasty",
+      "label": "Dynasty",
+      "operation": { "type": "recruit-faction", "faction": "Dynasty" }
+    },
+    {
+      "id": "fantasy-evil",
+      "label": "Fantasy Evil",
+      "operation": { "type": "recruit-faction", "faction": "Fantasy Evil" }
+    },
+    {
+      "id": "fantasy-good",
+      "label": "Fantasy Good",
+      "operation": { "type": "recruit-faction", "faction": "Fantasy Good" }
+    },
+    {
+      "id": "farmer",
+      "label": "Farmer",
+      "operation": { "type": "recruit-faction", "faction": "Farmer" }
+    },
+    {
+      "id": "medieval",
+      "label": "Medieval",
+      "operation": { "type": "recruit-faction", "faction": "Medieval" }
+    },
+    {
+      "id": "pirate",
+      "label": "Pirate",
+      "operation": { "type": "recruit-faction", "faction": "Pirate" }
+    },
+    {
+      "id": "renaissance",
+      "label": "Renaissance",
+      "operation": { "type": "recruit-faction", "faction": "Renaissance" }
+    },
+    {
+      "id": "spooky",
+      "label": "Spooky",
+      "operation": { "type": "recruit-faction", "faction": "Spooky" }
+    },
+    {
+      "id": "tribal",
+      "label": "Tribal",
+      "operation": { "type": "recruit-faction", "faction": "Tribal" }
+    },
+    {
+      "id": "viking",
+      "label": "Viking",
+      "operation": { "type": "recruit-faction", "faction": "Viking" }
+    },
+    {
+      "id": "wild-west",
+      "label": "Wild West",
+      "operation": { "type": "recruit-faction", "faction": "Wild West" }
+    },
+    {
+      "id": "legacy",
+      "label": "Legacy",
+      "operation": { "type": "recruit-faction", "faction": "Legacy" }
+    },
+    {
+      "id": "secret",
+      "label": "Secret",
+      "operation": { "type": "recruit-faction", "faction": "Secret" }
+    },
+    {
+      "id": "min-250",
+      "label": "250 PTS or more",
+      "operation": {
+        "type": "recruit-cost",
+        "operator": "at-least",
+        "cost": 250
+      }
+    },
+    {
+      "id": "max-250",
+      "label": "250 PTS or less",
+      "operation": {
+        "type": "recruit-cost",
+        "operator": "at-most",
+        "cost": 250
+      }
+    },
+    {
+      "id": "melee-only",
+      "label": "Melee Only",
+      "operation": { "type": "recruit-combat", "classification": "melee" }
+    },
+    {
+      "id": "ranged-only",
+      "label": "Ranged Only",
+      "operation": { "type": "recruit-combat", "classification": "ranged" }
+    },
+    {
+      "id": "your-choice",
+      "label": "Your Choice",
+      "operation": { "type": "choose-factions", "chooser": "owner", "count": 1 }
+    },
+    {
+      "id": "opponents-choice",
+      "label": "Opponent's Choice",
+      "operation": {
+        "type": "choose-factions",
+        "chooser": "opponent",
+        "count": 1
+      }
+    },
+    {
+      "id": "wacky-referral",
+      "label": "Wheel of Wacky",
+      "removalPolicy": "retain",
+      "firstMilestone": 4,
+      "operation": { "type": "request-wacky" }
+    }
+  ],
+  "losers": [
+    {
+      "id": "bonus-1500",
+      "label": "+1,500 PTS",
+      "firstMilestone": 4,
+      "operation": { "type": "grant-bonus", "points": 1500 }
+    },
+    {
+      "id": "bonus-2000",
+      "label": "+2,000 PTS",
+      "firstMilestone": 4,
+      "operation": { "type": "grant-bonus", "points": 2000 }
+    },
+    {
+      "id": "bonus-2500",
+      "label": "+2,500 PTS",
+      "firstMilestone": 4,
+      "operation": { "type": "grant-bonus", "points": 2500 }
+    },
+    {
+      "id": "five-units",
+      "label": "5 Random Units",
+      "firstMilestone": 4,
+      "operation": { "type": "request-units", "count": 5 }
+    },
+    {
+      "id": "delete-enemy",
+      "label": "Delete 1 Enemy",
+      "firstMilestone": 4,
+      "operation": { "type": "delete-enemy" }
+    },
+    {
+      "id": "reset-pick-two",
+      "label": "Reset — Pick Two",
+      "firstMilestone": 4,
+      "operation": { "type": "reconstruct", "variant": "pick-two" }
+    },
+    {
+      "id": "reset-special",
+      "label": "Reset — Special Faction",
+      "firstMilestone": 4,
+      "availability": "unresolved",
+      "operation": { "type": "reconstruct", "variant": "special" }
+    }
+  ],
+  "wacky": [
+    {
+      "id": "all-big",
+      "label": "All Units Big",
+      "firstMilestone": 4,
+      "availability": "bug-dlc",
+      "operation": { "type": "activate-physics", "modifier": "big" }
+    },
+    {
+      "id": "all-small",
+      "label": "All Units Small",
+      "firstMilestone": 4,
+      "availability": "bug-dlc",
+      "operation": { "type": "activate-physics", "modifier": "small" }
+    },
+    {
+      "id": "all-fly",
+      "label": "All Units Fly",
+      "firstMilestone": 4,
+      "availability": "bug-dlc",
+      "operation": { "type": "activate-physics", "modifier": "flight" }
+    },
+    {
+      "id": "all-spin",
+      "label": "All Units Spin",
+      "firstMilestone": 4,
+      "availability": "bug-dlc",
+      "operation": { "type": "activate-physics", "modifier": "spin" }
+    },
+    {
+      "id": "fast-missiles",
+      "label": "Fast Missile Weapons",
+      "firstMilestone": 4,
+      "availability": "bug-dlc",
+      "operation": { "type": "activate-physics", "modifier": "fast-missiles" }
+    },
+    {
+      "id": "switch-armies",
+      "label": "Switch Armies",
+      "firstMilestone": 4,
+      "operation": { "type": "switch-armies" }
+    },
+    {
+      "id": "delegate-placement",
+      "label": "Place Each Other’s Units",
+      "firstMilestone": 4,
+      "operation": { "type": "delegate-placement" }
+    },
+    {
+      "id": "rotate-boundary",
+      "label": "Randomise the Line",
+      "firstMilestone": 4,
+      "operation": { "type": "rotate-boundary" }
+    },
+    {
+      "id": "randomise-leader",
+      "label": "Randomise the Leader",
+      "firstMilestone": 5,
+      "operation": { "type": "randomise-leader" }
+    },
+    {
+      "id": "dupe-kings",
+      "label": "Dupe Both Kings",
+      "firstMilestone": 5,
+      "availability": "king-mode-inactive",
+      "operation": { "type": "dupe-kings" }
+    },
+    {
+      "id": "flag-bearers",
+      "label": "Flag Bearer ×3",
+      "firstMilestone": 4,
+      "operation": {
+        "type": "award-units",
+        "unitId": "legacy:flag-bearer",
+        "count": 3
+      }
+    },
+    {
+      "id": "secret-always",
+      "label": "Secret Always Available",
+      "firstMilestone": 4,
+      "availability": "secret-permission-inactive",
+      "operation": { "type": "grant-secret-permission" }
+    },
+    {
+      "id": "tank-choice",
+      "label": "3 Da Vinci Tanks or 2 Tanks",
+      "firstMilestone": 4,
+      "operation": {
+        "type": "choose-unit-award",
+        "choices": [
+          { "unitId": "renaissance:da-vinci-tank", "count": 3 },
+          { "unitId": "legacy:tank", "count": 2 }
+        ]
+      }
+    }
+  ]
+}

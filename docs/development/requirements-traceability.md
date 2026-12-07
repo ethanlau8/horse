@@ -66,4 +66,14 @@ These are expected behavior checks, not executed game or software tests.
 | Persistence / portability / overlays | Application E09–E13 | Technical cases §7.2; M1–M7 |
 | Complete release | Core §§13,16; Application F06,F10 | All numbered and additional checks, physical playtests; M7 |
 
-This original mapping is retained for core coverage; Appendix C records the approved audit-specific additions. Expand both into individual executable test IDs during implementation.
+This original mapping is retained for core coverage; the approved audit-specific additions are in the decision register. M2 domain and transaction coverage:
+
+| Tests | Acceptance exercised |
+|---|---|
+| `tests/lifecycle.test.ts` | Opening allocation, battle-time ownership, placement and locks, no new allocation on restart, decisive results and termination |
+| `tests/economy.test.ts` and `tests/recruitment.test.ts` | V03, V10 and V16 as pure economy, award and recruitment operations |
+| `tests/catalogue.test.ts` and `tests/selection.test.ts` | Stable reference IDs; weighted eligibility, removal and contextual restoration (V17–V21); provisional prices remain subject to native verification |
+| `tests/obligations.test.ts` | Dependency guards, non-overlapping loss pairs and retained draws during an interruption (V04–V09 as primitives) |
+| `tests/selection-session.test.ts` | AUD-B05 storage boundary: reopen a pending reveal and record one consumption and obligation commitment across repeat confirmations |
+
+These checks do not exercise the complete gameplay workflow. Later milestones must cover the integrated scenario behavior and native TABS acceptance.
