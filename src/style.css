@@ -1,0 +1,104 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #fff;
+  background: #192438;
+  --panel: #293951;
+  --red: #bb4848;
+  --blue: #456eb5;
+  --space: 1rem;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 2rem;
+}
+header {
+  margin-bottom: 2rem;
+}
+h1,
+h2,
+h3 {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+h1 {
+  font-size: clamp(2rem, 6vw, 4rem);
+  margin: 0.2em 0;
+}
+.eyebrow {
+  color: #c5d8f5;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+}
+.layout,
+.armies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space);
+}
+.panel {
+  background: var(--panel);
+  padding: 1.5rem;
+}
+label {
+  display: block;
+  margin: 1rem 0;
+}
+input {
+  display: block;
+  width: 100%;
+  padding: 0.75rem;
+  margin-top: 0.4rem;
+  border: 2px solid transparent;
+  font: inherit;
+}
+button {
+  padding: 0.75rem 1rem;
+  background: #fff;
+  color: #192438;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #ffde76;
+  outline-offset: 3px;
+}
+.secondary {
+  background: #dbe7f9;
+  text-align: left;
+}
+.armies article {
+  padding: 1rem;
+  border-left: 0.5rem solid;
+  background: #192438;
+}
+.armies .red {
+  border-color: var(--red);
+}
+.armies .blue {
+  border-color: var(--blue);
+}
+ul {
+  list-style: none;
+  padding: 0;
+}
+li {
+  margin: 0.5rem 0;
+}
+.error {
+  background: #812f35;
+  padding: 1rem;
+}
