@@ -82,6 +82,32 @@ test("creates and reopens a saved match with both army owners", async ({
   await expect(blue.getByRole("heading", { name: "Bob" })).toBeVisible();
 });
 
+test("exports a pending candidate and imports it as a separate match", async ({
+  page,
+}) => {
+  await createMatch(page);
+  await page.getByRole("button", { name: "Alice places first" }).click();
+  const candidate = await revealDraw(page, "Warriors");
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export match" }).click();
+  const download = await downloadEvent;
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  await page.getByRole("button", { name: "All matches" }).click();
+  await page.getByLabel("Import match file").setInputFiles(path!);
+  await page.getByRole("button", { name: "Import match", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("already exists");
+  await page.getByRole("button", { name: "Import as copy" }).click();
+  await expect(
+    page.getByRole("heading", { name: candidate, level: 4 }),
+  ).toBeVisible();
+  await acceptDraw(page, candidate);
+  await page.getByRole("button", { name: "All matches" }).click();
+  await expect(page.getByRole("button", { name: savedMatchName })).toHaveCount(
+    2,
+  );
+});
+
 test("resumes a revealed candidate and finishes an ordinary match with a clean rematch", async ({
   page,
 }) => {

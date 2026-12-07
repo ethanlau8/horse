@@ -8,6 +8,11 @@ import {
 export class StoreError extends Error {}
 type EventEnvelope = { matchId: string; commandId: string; sequence: number };
 type Session = { revision: number; value: unknown };
+type ImportedMatch = {
+  id: string;
+  history: readonly EventEnvelope[];
+  session: Session;
+};
 type AppendOptions<T extends { revision: number }> = {
   matchId: string;
   commandId: string;
@@ -144,6 +149,52 @@ export class MatchStore {
   }
   private historyRange(matchId: string) {
     return IDBKeyRange.bound([matchId, 0], [matchId, Number.MAX_SAFE_INTEGER]);
+  }
+  async restoreNew({ id, history, session }: ImportedMatch): Promise<void> {
+    if (
+      !history.length ||
+      !history.every(
+        (event, index) => event.matchId === id && event.sequence === index + 1,
+      )
+    )
+      throw new StoreError("Imported match history is out of order.");
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(
+        ["matches", "events", "commands"],
+        "readwrite",
+      );
+      const matches = tx.objectStore("matches");
+      const events = tx.objectStore("events");
+      const commands = tx.objectStore("commands");
+      const existing = matches.get(id);
+      let failure: Error | undefined;
+      existing.onsuccess = () => {
+        if (existing.result) {
+          failure = new StoreError(
+            "This match already exists. Choose Import as copy to keep both matches.",
+          );
+          tx.abort();
+          return;
+        }
+        matches.add({ id, revision: history.length, session });
+        for (const commandId of new Set(
+          history.map(({ commandId }) => commandId),
+        ))
+          commands.add({ id: commandId });
+        for (const event of history) events.add(event);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () =>
+        reject(
+          failure ??
+            (tx.error?.name === "ConstraintError"
+              ? new StoreError(
+                  "A command from this match is already saved. Choose Import as copy to keep both matches.",
+                )
+              : tx.error) ??
+            new StoreError("Match import failed."),
+        );
+    });
   }
   async load(matchId: string): Promise<MatchState> {
     return (await this.read(matchId, replay)).state;

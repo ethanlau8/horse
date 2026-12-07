@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { PlayController } from "./application/play-controller";
+import { SavedMatches } from "./application/saved-matches";
 import { standardFactions } from "./domain/catalogue";
 import { deriveArmyEconomy } from "./domain/economy";
 import { currentRound } from "./domain/lifecycle";
@@ -228,6 +229,8 @@ function matchView({
 
 function App() {
   const [controller, setController] = useState<PlayController>();
+  const [backups, setBackups] = useState<SavedMatches>();
+  const [backupFile, setBackupFile] = useState<File>();
   const [matches, setMatches] = useState<PlayState[]>([]);
   const [current, setCurrent] = useState<SavedView>();
   const [error, setError] = useState("");
@@ -247,6 +250,7 @@ function App() {
         const list = await coordinator.list();
         if (active) {
           setController(coordinator);
+          setBackups(new SavedMatches(connection, () => crypto.randomUUID()));
           setMatches(list.matches);
           setUnreadableCount(list.unreadableCount);
         }
@@ -348,6 +352,56 @@ function App() {
     }
   }
 
+  async function downloadMatch() {
+    if (!backups || !current || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const json = await backups.export(
+        current.state.id,
+        new Date().toISOString(),
+      );
+      const url = URL.createObjectURL(
+        new Blob([json], { type: "application/json" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `tabs-horse-${current.state.id.slice(0, 8)}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Could not export this match.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function importMatch(mode: "new" | "copy") {
+    if (!backups || !controller || !backupFile || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (backupFile.size > 8_000_000)
+        throw new Error("This match file is bigger than 8 MB.");
+      const imported = await backups.import(await backupFile.text(), mode);
+      setMatches((saved) => [...saved, imported]);
+      setBackupFile(undefined);
+      setCurrent(await controller.load(imported.id));
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Could not import this match.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main>
       <header>
@@ -366,6 +420,7 @@ function App() {
           {...matchView(current)}
           busy={busy}
           onAction={(action) => void act(action)}
+          onExport={() => void downloadMatch()}
           onReturn={() => {
             if (!busy) setCurrent(undefined);
           }}
@@ -422,6 +477,32 @@ function App() {
                 ))}
               </ul>
             )}
+            <label>
+              Import match file
+              <input
+                type="file"
+                accept=".json,application/json"
+                disabled={busy}
+                onChange={(event) =>
+                  setBackupFile(event.currentTarget.files?.[0])
+                }
+              />
+            </label>
+            <button
+              type="button"
+              disabled={!backupFile || busy || !backups}
+              onClick={() => void importMatch("new")}
+            >
+              Import match
+            </button>{" "}
+            <button
+              type="button"
+              className="secondary"
+              disabled={!backupFile || busy || !backups}
+              onClick={() => void importMatch("copy")}
+            >
+              Import as copy
+            </button>
           </section>
         </div>
       )}

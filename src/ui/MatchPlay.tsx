@@ -124,6 +124,7 @@ export type MatchPlayProps = Readonly<{
   busy?: boolean;
   onAction: (action: MatchPlayAction) => void;
   onReturn: () => void;
+  onExport?: () => void;
   onRematch?: () => void;
 }>;
 
@@ -152,6 +153,16 @@ export function MatchPlay(props: MatchPlayProps) {
         <button type="button" className="match-play__quiet" onClick={onReturn}>
           All matches
         </button>
+        {props.onExport && (
+          <button
+            type="button"
+            className="match-play__quiet"
+            onClick={props.onExport}
+            disabled={busy}
+          >
+            Export match
+          </button>
+        )}
         <p>
           {props.advanced?.enabled
             ? "Comeback and Wacky development ruleset"
