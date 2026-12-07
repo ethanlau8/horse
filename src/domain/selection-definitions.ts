@@ -80,6 +80,18 @@ const definitionSchema = z.strictObject({
   removalPolicy: z.enum(["consume", "retain"]).default("consume"),
   operation: operationSchema,
 });
+export const wheelDefinitionSchema = definitionSchema.extend({
+  id: z
+    .string()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?::[a-z0-9]+(?:-[a-z0-9]+)*)?$/),
+  operation: z.union([
+    operationSchema,
+    z.strictObject({
+      type: z.enum(["select-unit", "select-leader"]),
+      unitId: z.string().min(1),
+    }),
+  ]),
+});
 const dataSchema = z.strictObject({
   version: z.string().min(1),
   warriors: z.array(definitionSchema).min(1),

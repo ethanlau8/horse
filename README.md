@@ -2,7 +2,9 @@
 
 A local-first administrative companion for Totally Accurate Battle Simulator HORSE matches. It replaces spreadsheet and wheel bookkeeping: saved selections, reported winners, calculated allowances, and contextual next actions. Players operate TABS; the companion does not simulate combat or enforce physical gameplay.
 
-**Status:** M1 foundation under review. Create and reopen local basic matches; gameplay is not yet implemented. M1 was explicitly authorized by the owner. Later milestones remain unauthorized. The intended deployment is GitHub Pages.
+**Status:** M3 development build under review. The restricted ruleset supports ordinary matches with manual, coin or dice opening priority, recruitment draws and faction choices, ordinary loss awards, cumulative allowances, placement confirmations and reported results. The owner authorized work across the roadmap. The intended deployment is GitHub Pages.
+
+Create a match, choose opening priority and follow the on-screen instructions alongside TABS. The match ends after one player receives all five HORSE letters. The restricted build has comeback, Wacky and king outcomes disabled. Catalogue prices are provisional, and the physical TABS playtest is a separate acceptance check.
 
 Use Node 24 and npm: `npm ci`, then `npm run dev`. Run `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm run test:e2e` (install Chromium with `npx playwright install chromium`). Match data is stored in this browser's IndexedDB; clearing browser data can remove it. Backup/export and full recovery arrive in later milestones.
 

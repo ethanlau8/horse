@@ -1,8 +1,8 @@
-name: M1 Pages preview
+name: M3 Pages preview
 
 on:
   push:
-    branches: [feat/m1-foundation]
+    branches: [feat/m3-playable]
 
 permissions:
   contents: read
@@ -21,7 +21,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
