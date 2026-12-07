@@ -13,6 +13,7 @@ export const lifecycleActionSchema = z.discriminatedUnion("type", [
     roundNumber: index,
     armyId: identity,
     operatorPlayerId: identity,
+    actualValue: z.int().nonnegative().optional(),
   }),
   z.strictObject({
     type: z.literal("finish-intermission"),

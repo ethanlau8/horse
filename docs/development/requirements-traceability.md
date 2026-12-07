@@ -77,3 +77,5 @@ This original mapping is retained for core coverage; the approved audit-specific
 | `tests/selection-session.test.ts` | AUD-B05 storage boundary: reopen a pending reveal and record one consumption and obligation commitment across repeat confirmations |
 
 These checks do not exercise the complete gameplay workflow. Later milestones must cover the integrated scenario behavior and native TABS acceptance.
+
+M3 `tests/e2e/match.spec.ts` exercises an ordinary browser match through five losses and a fresh rematch. It checks saved matches, pending reveal recovery without another random draw (AUD-B05), cumulative allocations and ordinary loss awards, placement, optional actual values, restart without scoring (V31), nonmutating history (V35), and progression without entering an actual value (V36). Native TABS usability and current roster/prices remain unverified by this browser test.

@@ -1,13 +1,207 @@
-import { test, expect } from "@playwright/test";
-test("create and reopen a saved match", async ({ page }) => {
+import { expect, test, type Page } from "@playwright/test";
+import catalogue from "../../data/unit-catalogue.json" with { type: "json" };
+
+const savedMatchName = "Sandbox · Alice / Bob";
+const rngCallsKey = "horse-test-draw-calls";
+
+async function createMatch(page: Page) {
   await page.goto("");
   await page.getByLabel("Red player").fill("Alice");
   await page.getByLabel("Blue player").fill("Bob");
   await page.getByLabel("Battlefield").fill("Sandbox");
   await page.getByRole("button", { name: "Create match" }).click();
-  await expect(page.getByText("Saved match · Setup")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sandbox" })).toBeVisible();
+}
+
+async function revealDraw(page: Page, wheel: "Warriors" | "Units") {
+  await expect(
+    page.getByRole("heading", { name: `${wheel} wheel` }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Spin wheel" }).click();
+  const candidate = page.getByRole("heading", { level: 4 });
+  await expect(candidate).toBeVisible();
+  return (await candidate.innerText()).trim();
+}
+
+async function acceptDraw(page: Page, label: string) {
+  await page.getByRole("button", { name: "Accept result" }).click();
+  if (["Your Choice", "Opponent's Choice"].includes(label)) {
+    await page
+      .getByRole("combobox", { name: "Faction", exact: true })
+      .selectOption("Ancient");
+    await page.getByRole("button", { name: "Confirm faction" }).click();
+  }
+}
+
+test("creates and reopens a saved match with both army owners", async ({
+  page,
+}) => {
+  await createMatch(page);
   await page.reload();
-  await page.getByRole("button", { name: /Sandbox · Alice/ }).click();
-  await expect(page.getByText("Saved match · Setup")).toBeVisible();
-  await expect(page.getByText("Alice")).toBeVisible();
+  await page.getByRole("button", { name: savedMatchName }).click();
+  await expect(
+    page.getByRole("heading", { name: "Who places first?" }),
+  ).toBeVisible();
+  const red = page.getByRole("article").filter({ hasText: "Red army" });
+  const blue = page.getByRole("article").filter({ hasText: "Blue army" });
+  await expect(red.getByRole("heading", { name: "Alice" })).toBeVisible();
+  await expect(blue.getByRole("heading", { name: "Bob" })).toBeVisible();
+});
+
+test("resumes a revealed candidate and finishes an ordinary match with a clean rematch", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    ({ callsKey, seed }) => {
+      const stateKey = "horse-test-draw-state";
+      Object.defineProperty(crypto, "getRandomValues", {
+        value(values: Uint32Array) {
+          let state = Number(sessionStorage.getItem(stateKey) ?? seed);
+          let calls = Number(sessionStorage.getItem(callsKey) ?? 0);
+          for (let position = 0; position < values.length; position++) {
+            state = (Math.imul(1_664_525, state) + 1_013_904_223) >>> 0;
+            values[position] = state;
+            calls++;
+          }
+          sessionStorage.setItem(stateKey, String(state));
+          sessionStorage.setItem(callsKey, String(calls));
+          return values;
+        },
+      });
+    },
+    { callsKey: rngCallsKey, seed: 813 },
+  );
+
+  await createMatch(page);
+  await page.getByRole("button", { name: "Alice places first" }).click();
+  const openingCandidate = await revealDraw(page, "Warriors");
+  const readsBeforeReload = await page.evaluate(
+    (key) => sessionStorage.getItem(key),
+    rngCallsKey,
+  );
+  expect(Number(readsBeforeReload)).toBeGreaterThan(0);
+
+  await page.reload();
+  await page.getByRole("button", { name: savedMatchName }).click();
+  await expect(
+    page.getByRole("heading", { name: openingCandidate, level: 4 }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), rngCallsKey),
+  ).toBe(readsBeforeReload);
+  await acceptDraw(page, openingCandidate);
+
+  const blue = page.getByRole("article").filter({ hasText: "Blue army" });
+  let retainedAwardValue = 0;
+  for (let round = 1; round <= 5; round++) {
+    if (round > 1) await acceptDraw(page, await revealDraw(page, "Warriors"));
+    await acceptDraw(page, await revealDraw(page, "Warriors"));
+
+    let award: string | undefined;
+    if (round > 1) {
+      await expect(
+        page.getByText("Draw for Bob", { exact: true }),
+      ).toBeVisible();
+      award = await revealDraw(page, "Units");
+      const unit = catalogue.units.find(
+        (entry) => entry.name === award && entry.units_wheel,
+      );
+      expect(unit, `unit reference for ${award}`).toBeDefined();
+      retainedAwardValue += unit!.cost;
+      await acceptDraw(page, award);
+    }
+
+    await expect(
+      page.getByRole("heading", { name: "Red army placement" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Confirm red placement" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Blue army placement" }),
+    ).toBeVisible();
+    const paid = (2_500 * round).toLocaleString("en-US");
+    const ceiling = (2_500 * round + retainedAwardValue).toLocaleString(
+      "en-US",
+    );
+    const paidValue = page
+      .getByText("Paid allowance", { exact: true })
+      .locator("..");
+    await expect(paidValue).toContainText(`${paid} PTS`);
+    await expect(
+      blue.getByText(`${ceiling} PTS`, { exact: true }),
+    ).toBeVisible();
+    if (award) {
+      await expect(
+        page.getByRole("heading", { name: "Required free units" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(`1 × ${award}`, { exact: true }),
+      ).toBeVisible();
+    }
+    if (round === 2)
+      await page
+        .getByLabel("Actual TABS total (optional)")
+        .fill(String(3000 + retainedAwardValue));
+    await page.getByRole("button", { name: "Confirm blue placement" }).click();
+    if (round === 2)
+      await expect(blue.getByText(/Reported in TABS/)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Required free units" }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Both players ready" }).click();
+
+    if (round === 1) {
+      await page
+        .getByRole("button", { name: "Restart inconclusive battle" })
+        .click();
+      await page.getByRole("button", { name: "Confirm restart" }).click();
+      await expect(page.getByText(/Attempt 2/)).toBeVisible();
+      await expect(blue.getByLabel("0 of 5 losses")).toBeVisible();
+    }
+
+    await page.getByRole("button", { name: /Red army wins.*Alice/ }).click();
+    await page.getByRole("button", { name: "Confirm Alice as winner" }).click();
+    await expect(blue.getByLabel(`${round} of 5 losses`)).toBeVisible();
+    if (round < 5) {
+      await expect(
+        page.getByRole("heading", { name: `Alice wins Round ${round}` }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: `Start Round ${round + 1}` })
+        .click();
+    }
+  }
+
+  await expect(
+    page.getByRole("heading", { name: "Alice wins", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start Round 6" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Round history" }).click();
+  const history = page.getByRole("region", { name: "Round history" });
+  await expect(history.getByRole("listitem")).toHaveCount(5);
+  await expect(history.getByRole("listitem").first()).toContainText(
+    "Attempt 2",
+  );
+  await page.getByRole("button", { name: "Back to match" }).click();
+
+  await page.getByRole("button", { name: "Rematch" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Who places first?" }),
+  ).toBeVisible();
+  await expect(blue.getByLabel("0 of 5 losses")).toBeVisible();
+  await page.getByRole("button", { name: "Round history" }).click();
+  await expect(page.getByText("No scored rounds yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Back to match" }).click();
+  await page.getByRole("button", { name: "Alice places first" }).click();
+  await expect(blue.getByText("2,500 PTS", { exact: true })).toBeVisible();
+  await page.getByText("Wheel entries and odds").click();
+  await expect(page.getByText(openingCandidate, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "All matches" }).click();
+  const saved = page.getByRole("button", { name: savedMatchName });
+  await expect(saved).toHaveCount(2);
+  await saved.first().click();
+  await expect(
+    page.getByRole("heading", { name: "Alice wins", exact: true }),
+  ).toBeVisible();
 });

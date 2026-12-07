@@ -1,0 +1,315 @@
+.match-play {
+  --match-surface: #263751;
+  --match-muted: #bdcbe0;
+  --match-red: #bb4848;
+  --match-blue: #456eb5;
+  --match-gap: clamp(0.75rem, 2vw, 1.25rem);
+  --match-pad: clamp(1rem, 3vw, 2rem);
+  display: grid;
+  gap: var(--match-gap);
+  min-width: 0;
+}
+
+.match-play h2,
+.match-play h3,
+.match-play h4,
+.match-play p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.match-play h2 {
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.match-play h3 {
+  font-size: clamp(1.15rem, 3vw, 1.55rem);
+}
+
+.match-play :is(p, small, dt) {
+  color: var(--match-muted);
+}
+
+.match-play :is(.match-play__top, .match-play__title, .match-play__actions) {
+  display: flex;
+  gap: var(--match-gap);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.match-play :is(.match-play__top, .match-play__title) {
+  justify-content: space-between;
+}
+
+.match-play .match-play__quiet {
+  color: #eef4ff;
+  background: #344964;
+}
+
+.match-play :is(button, select, summary) {
+  min-height: 2.75rem;
+}
+
+.match-play :is(button, select, summary):focus-visible {
+  outline: 3px solid #ffde76;
+  outline-offset: 3px;
+}
+
+.match-play .match-play__armies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--match-gap);
+}
+
+.match-play .match-play__army {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: var(--match-pad);
+  background: var(--match-surface);
+  border-top: 0.3rem solid var(--army-accent);
+}
+
+.match-play .match-play__army--red {
+  --army-accent: var(--match-red);
+}
+
+.match-play .match-play__army--blue {
+  --army-accent: var(--match-blue);
+}
+
+.match-play .match-play__color {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+.match-play .match-play__letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.4rem 0;
+  font-weight: 800;
+}
+
+.match-play .match-play__letters span {
+  display: grid;
+  place-items: center;
+  inline-size: 1.55rem;
+  block-size: 1.7rem;
+  color: #b2c0d6;
+  border: 1px solid #687b97;
+}
+
+.match-play .match-play__letters span[data-earned="true"] {
+  color: #172437;
+  background: #e5edf8;
+  border-color: #e5edf8;
+}
+
+.match-play .match-play__ceiling strong {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-play .match-play__stage {
+  background: var(--match-surface);
+  padding: var(--match-pad);
+}
+
+.match-play :is(.match-play__controls, .match-play__stage section) {
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  border: 0;
+}
+
+.match-play .match-play__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.match-play .match-play__choices label {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+.match-play .match-play__choices input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: #dbe7f9;
+}
+
+.match-play .match-play__draw {
+  display: grid;
+  grid-template-columns: minmax(5rem, 11rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--match-pad);
+  width: 100%;
+}
+
+.match-play .match-play__draw > div + div,
+.match-play .match-play__candidate {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: start;
+  min-width: 0;
+}
+
+.match-play .match-play__wheel {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 0.3rem solid #e5edf8;
+  border-radius: 50%;
+  background-color: #344964;
+}
+
+.match-play .match-play__wheel::after {
+  content: "";
+  inline-size: 23%;
+  aspect-ratio: 1;
+  border: 0.15rem solid #e5edf8;
+  background: #263751;
+  border-radius: 50%;
+}
+
+.match-play .match-play__entries {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.match-play .match-play__entries summary {
+  align-content: center;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.match-play .match-play__entries ul {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0 0.5rem 0 0;
+  overflow: auto;
+}
+
+.match-play .match-play__entries li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 0.75rem;
+  border-bottom: 1px solid #52617a;
+  margin: 0;
+  padding: 0.45rem 0;
+}
+
+.match-play .match-play__entries li span + span {
+  color: var(--match-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.match-play .match-play__select {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  width: min(100%, 19rem);
+}
+
+.match-play .match-play__select select {
+  width: 100%;
+  padding: 0.4rem;
+  font: inherit;
+  color: #172437;
+  background: #e5edf8;
+  border: 0;
+}
+
+.match-play .match-play__allowance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.6rem 1rem;
+  margin: 0;
+  width: 100%;
+}
+
+.match-play .match-play__allowance:empty {
+  display: none;
+}
+
+.match-play .match-play__allowance dd {
+  margin: 0.25rem 0 0;
+  font-weight: 700;
+}
+
+.match-play .match-play__awards ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+}
+
+.match-play .match-play__result--red {
+  background: #f2c5c4;
+}
+
+.match-play .match-play__result--blue {
+  background: #c8d9fa;
+}
+
+.match-play .match-play__history {
+  display: grid;
+  gap: 0.65rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+}
+
+.match-play .match-play__history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.8rem;
+  padding-block: 0.6rem;
+  margin: 0;
+  border-bottom: 1px solid #52617a;
+}
+
+.match-play .match-play__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 36rem) {
+  .match-play .match-play__draw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .match-play .match-play__wheel {
+    width: 5.5rem;
+  }
+}
+
+@media (max-width: 26rem) {
+  .match-play .match-play__armies {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -185,13 +185,20 @@ export class MatchStore {
     matches: MatchState[];
     unreadableCount: number;
   }> {
+    return this.listProjected(replay);
+  }
+  async listProjected<T extends { id: string; revision: number }>(
+    project: (history: unknown[]) => T,
+  ): Promise<{ matches: T[]; unreadableCount: number }> {
     const ids: string[] = await new Promise((resolve, reject) => {
       const tx = this.db.transaction("matches", "readonly");
       const request = tx.objectStore("matches").getAllKeys();
       tx.oncomplete = () => resolve(request.result as string[]);
       tx.onabort = () => reject(tx.error);
     });
-    const results = await Promise.allSettled(ids.map((id) => this.load(id)));
+    const results = await Promise.allSettled(
+      ids.map(async (id) => (await this.read(id, project)).state),
+    );
     const matches = results.flatMap((result) =>
       result.status === "fulfilled" ? [result.value] : [],
     );
