@@ -163,7 +163,7 @@
 }
 
 .match-play .match-play__draw > div + div,
-.match-play .match-play__candidate {
+.match-play :is(.match-play__candidate, .match-play__confirmation) {
   display: grid;
   gap: 0.8rem;
   justify-items: start;
@@ -257,6 +257,18 @@
 .match-play .match-play__awards ul {
   list-style: disc;
   padding-inline-start: 1.25rem;
+}
+
+.match-play .match-play__instructions {
+  display: grid;
+  gap: 0.45rem;
+  list-style: disc;
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.match-play .match-play__instructions li {
+  margin: 0;
 }
 
 .match-play .match-play__result--red {

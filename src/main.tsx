@@ -3,11 +3,13 @@ import { createRoot } from "react-dom/client";
 import { PlayController } from "./application/play-controller";
 import { standardFactions } from "./domain/catalogue";
 import { deriveArmyEconomy } from "./domain/economy";
-import { nextDraw, type PlayState } from "./domain/play";
+import { currentRound } from "./domain/lifecycle";
+import { nextDraw, physicsForBattle, type PlayState } from "./domain/play";
 import { prepareDistribution, uniformInteger } from "./domain/selection";
 import { MatchStore } from "./infrastructure/store";
 import {
   MatchPlay,
+  type AdvancedStepView,
   type MatchPlayAction,
   type MatchPlayProps,
 } from "./ui/MatchPlay";
@@ -23,30 +25,47 @@ function matchView({
   session,
 }: SavedView): Pick<
   MatchPlayProps,
-  "armies" | "activeDraw" | "drawBlocked" | "factionChoice"
+  "armies" | "activeDraw" | "drawBlocked" | "factionChoice" | "advanced"
 > {
   const playerName = (id: string) =>
     state.players.find((player) => player.id === id)?.name ?? "Player";
   const draw = nextDraw(state);
   const candidate = session?.candidate;
+  const wheelLabels = {
+    warriors: "Warriors wheel",
+    units: "Units wheel",
+    losers: "Losers wheel",
+    wacky: "Wacky wheel",
+  } as const;
+  const unitName = (id: string) =>
+    state.opening?.ruleset.wheels.units.find((unit) => unit.id === id)?.label ??
+    id;
+  const factions = standardFactions.map((label) => ({ id: label, label }));
   const prepared =
     draw &&
     (candidate?.prepared ??
       prepareDistribution(draw.pool, {
         excludedEntryIds: [
           ...draw.obligation.excludedEntryIds,
+          ...draw.context.excludedEntryIds,
           ...(session?.excludedEntryIds ?? []),
         ],
       }));
   const activeDraw =
-    draw && prepared?.status === "ready"
+    draw && (prepared?.status === "ready" || draw.obligation.waiverAllowed)
       ? {
-          label:
-            draw.pool.id === state.pools.warriors.id
-              ? "Warriors wheel"
-              : "Units wheel",
+          label: wheelLabels[draw.kind],
+          obligationId: draw.obligation.id,
+          canWaive: draw.obligation.waiverAllowed,
+          context:
+            draw.obligation.rule === "five-random-units"
+              ? `Additional unit ${draw.obligation.committed.length + 1} of ${draw.obligation.drawCount}`
+              : undefined,
           recipientName: playerName(draw.obligation.recipients[0].id),
-          entries: prepared.distribution.entries.map(({ entryId, weight }) => ({
+          entries: (prepared?.status === "ready"
+            ? prepared.distribution.entries
+            : []
+          ).map(({ entryId, weight }) => ({
             id: entryId,
             weight,
             label:
@@ -61,9 +80,11 @@ function matchView({
                     (entry) => entry.id === candidate.entryId,
                   )?.label ?? candidate.entryId,
                 description:
-                  draw.pool.id === state.pools.units.id
+                  draw.kind === "units"
                     ? `${state.opening?.ruleset.units.find(({ id }) => id === candidate.entryId)?.cost ?? 0} PTS of free unit value for ${playerName(draw.obligation.recipients[0].id)}.`
-                    : `Sets the recruitment rule for ${playerName(draw.obligation.recipients[0].id)}.`,
+                    : draw.kind === "warriors"
+                      ? `Applies to ${playerName(draw.obligation.recipients[0].id)}’s recruitment.`
+                      : undefined,
               }
             : undefined,
         }
@@ -82,7 +103,7 @@ function matchView({
       } = deriveArmyEconomy({
         armyId,
         allocations,
-        bonuses: [],
+        bonuses: state.bonuses,
         awards: state.awards,
         actualValue: state.actualValues[armyId],
       });
@@ -104,6 +125,7 @@ function matchView({
           actualValue,
           remainingPaid,
           reportDiscrepancy,
+          rebuilding: state.special.rebuildingArmyIds.includes(armyId),
           recruitment: permission
             ? restrictions?.length
               ? `Standard factions · ${restrictions.join(", ")}`
@@ -117,10 +139,7 @@ function matchView({
               ? [
                   {
                     id: award.id,
-                    label:
-                      state.opening?.ruleset.wheels.units.find(
-                        ({ id }) => id === award.unitId,
-                      )?.label ?? award.unitId,
+                    label: unitName(award.unitId),
                     quantity: award.quantity,
                   },
                 ]
@@ -130,16 +149,79 @@ function matchView({
       ];
     }),
   );
+  const round = currentRound(state.lifecycle);
+  const boundary = state.special.boundaries[0];
+  const rebuild = state.special.rebuilds[0];
+  const tank = state.special.tankChoices.find(
+    ({ status }) => status === "pending",
+  );
+  const deletion = state.special.deletion;
+  const target =
+    round &&
+    state.lifecycle.ownership.find(
+      ({ playerId }) => playerId === round.priority[0],
+    );
+  const colorFor = (armyId: string) =>
+    state.lifecycle.ownership.find((army) => army.armyId === armyId)?.color;
+  let step: AdvancedStepView | undefined;
+  if (boundary) step = { type: "boundary", id: boundary };
+  else if (rebuild && colorFor(rebuild.armyId))
+    step = {
+      type: "pick-two",
+      id: rebuild.id,
+      chooserName: playerName(rebuild.playerId),
+      army: colorFor(rebuild.armyId)!,
+      factions,
+    };
+  else if (tank && colorFor(tank.armyId))
+    step = {
+      type: "tank-choice",
+      id: tank.id,
+      chooserName: playerName(tank.playerId),
+      army: colorFor(tank.armyId)!,
+      options: tank.options.map(({ id, quantity }) => ({
+        id,
+        label: `${quantity} × ${unitName(id)}`,
+      })),
+    };
+  else if (deletion && target && round?.phase === "intermission")
+    step = {
+      type: "deletion",
+      id: deletion.id,
+      beneficiaryName: playerName(deletion.beneficiaryId),
+      targetArmy: target.color,
+      freeAwards: state.awards.flatMap((award) =>
+        award.status === "deployed" && award.armyId === target.armyId
+          ? [{ id: award.id, label: unitName(award.unitId) }]
+          : [],
+      ),
+    };
+  const physicsLabel = {
+    big: "All Units Big",
+    small: "All Units Small",
+    flight: "All Units Fly",
+    spin: "All Units Spin",
+    "fast-missiles": "Fast Missile Weapons",
+  };
   return {
     activeDraw,
     drawBlocked:
-      prepared?.status === "blocked"
+      !activeDraw && prepared?.status === "blocked"
         ? "There are no selectable outcomes for this draw. Your match has been saved at this step."
         : undefined,
     armies,
     factionChoice: state.choice && {
       chooserName: playerName(state.choice.chooserId),
-      factions: standardFactions.map((label) => ({ id: label, label })),
+      factions,
+    },
+    advanced: {
+      enabled: state.opening?.ruleset.version === "events-v0.3-m4",
+      available: true,
+      step,
+      readinessNotes: physicsForBattle(state).map(
+        ({ kind }) =>
+          `Set ${physicsLabel[kind]} in TABS before starting the battle.`,
+      ),
     },
   };
 }

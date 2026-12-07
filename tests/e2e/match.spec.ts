@@ -13,7 +13,7 @@ async function createMatch(page: Page) {
   await expect(page.getByRole("heading", { name: "Sandbox" })).toBeVisible();
 }
 
-async function revealDraw(page: Page, wheel: "Warriors" | "Units") {
+async function revealDraw(page: Page, wheel: "Warriors" | "Units" | "Wacky") {
   await expect(
     page.getByRole("heading", { name: `${wheel} wheel` }),
   ).toBeVisible();
@@ -22,6 +22,40 @@ async function revealDraw(page: Page, wheel: "Warriors" | "Units") {
   await expect(candidate).toBeVisible();
   return (await candidate.innerText()).trim();
 }
+
+test("restores a Wacky boundary instruction before allowing placement", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const samples = [2000, 200, 0, 0];
+    Object.defineProperty(crypto, "getRandomValues", {
+      value(values: Uint32Array) {
+        for (let i = 0; i < values.length; i++)
+          values[i] = samples.shift() ?? 0;
+        return values;
+      },
+    });
+  });
+  await createMatch(page);
+  await page.getByLabel("Enable comeback and Wacky events").check();
+  await page.getByRole("button", { name: "Alice places first" }).click();
+  await acceptDraw(page, await revealDraw(page, "Warriors"));
+  const wacky = await revealDraw(page, "Wacky");
+  expect(wacky).toBe("Randomise the Line");
+  await acceptDraw(page, wacky);
+  await acceptDraw(page, await revealDraw(page, "Warriors"));
+  await acceptDraw(page, await revealDraw(page, "Warriors"));
+  const acknowledge = page.getByRole("button", {
+    name: "Confirm line rotated",
+  });
+  await expect(acknowledge).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: savedMatchName }).click();
+  await acknowledge.click();
+  await expect(
+    page.getByRole("heading", { name: "Red army placement" }),
+  ).toBeVisible();
+});
 
 async function acceptDraw(page: Page, label: string) {
   await page.getByRole("button", { name: "Accept result" }).click();
