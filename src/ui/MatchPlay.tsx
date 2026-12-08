@@ -164,159 +164,168 @@ export function MatchPlay(props: MatchPlayProps) {
 
   return (
     <div className="match-play" data-view={view} aria-label="Active match">
-      <div className="match-play__top">
-        <button type="button" className="match-play__quiet" onClick={onReturn}>
-          All matches
+      <nav className="match-play__rail" aria-label="Match navigation">
+        <h1 className="match-play__brand">
+          <span aria-hidden="true">H</span> HORSE
+        </h1>
+        <p>Match</p>
+        <button
+          type="button"
+          aria-current={view === "match" ? "page" : undefined}
+          onClick={() => setView("match")}
+        >
+          {view === "match" ? "Current action" : "Back to match"}
         </button>
+        <button
+          type="button"
+          aria-current={view === "history" ? "page" : undefined}
+          onClick={() => setView("history")}
+        >
+          Round history
+        </button>
+        <button
+          type="button"
+          aria-current={view === "scoreboard" ? "page" : undefined}
+          onClick={() => setView("scoreboard")}
+        >
+          Scoreboard
+        </button>
+        <p>Saved match</p>
         {props.onExport && (
-          <button
-            type="button"
-            className="match-play__quiet"
-            onClick={props.onExport}
-            disabled={busy}
-          >
+          <button type="button" onClick={props.onExport} disabled={busy}>
             Export match
           </button>
         )}
-        <p>
-          {props.advanced?.enabled
-            ? "Comeback and Wacky development ruleset"
-            : "Restricted development ruleset"}
-        </p>
-      </div>
-      <div className="match-play__title">
-        <div>
-          <h2>{match.battlefield}</h2>
-          <p>
-            {winner
-              ? "Match complete"
-              : round
-                ? `Round ${round.number}`
-                : "Match setup"}
+        <button type="button" onClick={onReturn} disabled={busy}>
+          All matches
+        </button>
+      </nav>
+      <div className="match-play__workspace">
+        <div className="match-play__context">
+          <span className="match-play__eyebrow">TABS HORSE</span>
+          <p className="match-play__ruleset">
+            {props.advanced?.enabled
+              ? "Comeback and Wacky development ruleset"
+              : "Restricted development ruleset"}
           </p>
         </div>
-        <div className="match-play__actions">
-          <button
-            type="button"
-            className="match-play__quiet"
-            aria-pressed={view === "scoreboard"}
-            onClick={() =>
-              setView(view === "scoreboard" ? "match" : "scoreboard")
-            }
-          >
-            {view === "scoreboard" ? "Back to match" : "Scoreboard"}
-          </button>
-          {view !== "scoreboard" && (
-            <button
-              type="button"
-              className="match-play__quiet"
-              aria-expanded={view === "history"}
-              onClick={() => setView(view === "history" ? "match" : "history")}
-            >
-              {view === "history" ? "Back to match" : "Round history"}
-            </button>
+        <div className="match-play__round-line">
+          <div className="match-play__location">
+            <span>
+              {winner
+                ? "Match complete"
+                : round
+                  ? `Round ${round.number}`
+                  : "Match setup"}
+            </span>
+            <span className="match-play__location-dot" aria-hidden="true">
+              ·
+            </span>
+            <h2>{match.battlefield}</h2>
+          </div>
+          {round && !winner && view === "match" && (
+            <ol className="match-play__phases" aria-label="Round progress">
+              {phases.map((phase, index) => (
+                <li
+                  key={phase}
+                  aria-current={phaseIndex === index ? "step" : undefined}
+                  data-done={phaseIndex !== undefined && index < phaseIndex}
+                >
+                  {phase}
+                </li>
+              ))}
+            </ol>
           )}
         </div>
-      </div>
-      {round && !winner && view === "match" && (
-        <ol className="match-play__phases" aria-label="Round progress">
-          {phases.map((phase, index) => (
-            <li
-              key={phase}
-              aria-current={phaseIndex === index ? "step" : undefined}
-              data-done={phaseIndex !== undefined && index < phaseIndex}
-            >
-              {phase}
-            </li>
-          ))}
-        </ol>
-      )}
-      <div className="match-play__content">
-        <div className="match-play__armies" aria-label="Armies and score">
-          {lifecycle.ownership.map((army) => {
-            const { losses, letters } = scoreFor(lifecycle, army.playerId);
-            const values = armies?.[army.armyId];
-            return (
-              <article
-                key={army.armyId}
-                className={`match-play__army match-play__army--${army.color}`}
-              >
-                <p className="match-play__color">{titleForArmy(army.color)}</p>
-                <h3>{playerName(army.playerId)}</h3>
-                <p
-                  className="match-play__letters"
-                  aria-label={`${losses} of 5 losses`}
+        <div className="match-play__content">
+          <div className="match-play__armies" aria-label="Armies and score">
+            {lifecycle.ownership.map((army) => {
+              const { losses, letters } = scoreFor(lifecycle, army.playerId);
+              const values = armies?.[army.armyId];
+              return (
+                <article
+                  key={army.armyId}
+                  className={`match-play__army match-play__army--${army.color}`}
                 >
-                  {[..."HORSE"].map((letter, index) => (
-                    <span
-                      key={letter}
-                      data-earned={index < losses}
-                      aria-hidden="true"
-                    >
-                      {letters[index] ?? letter}
-                    </span>
-                  ))}
-                </p>
-                {values?.finalCeiling !== undefined && (
-                  <p className="match-play__ceiling">
-                    <strong>
-                      {formatPoints.format(values.finalCeiling)} PTS
-                    </strong>{" "}
-                    ceiling
+                  <p className="match-play__color">
+                    {titleForArmy(army.color)}
                   </p>
-                )}
-                {values?.actualValue !== undefined && (
-                  <p>
-                    Reported in TABS: {formatPoints.format(values.actualValue)}{" "}
-                    PTS
+                  <h3>{playerName(army.playerId)}</h3>
+                  <p
+                    className="match-play__letters"
+                    aria-label={`${losses} of 5 losses`}
+                  >
+                    {[..."HORSE"].map((letter, index) => (
+                      <span
+                        key={letter}
+                        data-earned={index < losses}
+                        aria-hidden="true"
+                      >
+                        {letters[index] ?? letter}
+                      </span>
+                    ))}
                   </p>
-                )}
-                {values?.reportDiscrepancy && (
-                  <p role="status">
-                    {values.reportDiscrepancy === "above-paid-allowance"
-                      ? "Reported purchases exceed the paid allowance."
-                      : "Reported total is below the recorded free unit value."}
-                  </p>
-                )}
-              </article>
-            );
-          })}
-        </div>
-        {view !== "scoreboard" && (
-          <div
-            className="match-play__stage"
-            data-workflow={
-              view === "match" && props.activeDraw
-                ? "wheel"
-                : view === "match"
-                  ? round?.phase
-                  : undefined
-            }
-            key={workflowKey}
-          >
-            {view === "history" ? (
-              <section aria-label="Round history">
-                <h3>Round history</h3>
-                <RoundHistory
-                  rounds={lifecycle.rounds}
-                  playerName={playerName}
-                />
-              </section>
-            ) : (
-              <fieldset disabled={busy} className="match-play__controls">
-                <legend className="match-play__sr-only">
-                  Current match action
-                </legend>
-                <CurrentWorkflow
-                  {...props}
-                  round={round}
-                  winner={winner}
-                  playerName={playerName}
-                />
-              </fieldset>
-            )}
+                  {values?.finalCeiling !== undefined && (
+                    <p className="match-play__ceiling">
+                      <strong>
+                        {formatPoints.format(values.finalCeiling)} PTS
+                      </strong>{" "}
+                      ceiling
+                    </p>
+                  )}
+                  {values?.actualValue !== undefined && (
+                    <p>
+                      Reported in TABS:{" "}
+                      {formatPoints.format(values.actualValue)} PTS
+                    </p>
+                  )}
+                  {values?.reportDiscrepancy && (
+                    <p role="status">
+                      {values.reportDiscrepancy === "above-paid-allowance"
+                        ? "Reported purchases exceed the paid allowance."
+                        : "Reported total is below the recorded free unit value."}
+                    </p>
+                  )}
+                </article>
+              );
+            })}
           </div>
-        )}
+          {view !== "scoreboard" && (
+            <div
+              className="match-play__stage"
+              data-workflow={
+                view === "match" && props.activeDraw
+                  ? "wheel"
+                  : view === "match"
+                    ? round?.phase
+                    : undefined
+              }
+              key={workflowKey}
+            >
+              {view === "history" ? (
+                <section aria-label="Round history">
+                  <h3>Round history</h3>
+                  <RoundHistory
+                    rounds={lifecycle.rounds}
+                    playerName={playerName}
+                  />
+                </section>
+              ) : (
+                <fieldset disabled={busy} className="match-play__controls">
+                  <legend className="match-play__sr-only">
+                    Current match action
+                  </legend>
+                  <CurrentWorkflow
+                    {...props}
+                    round={round}
+                    winner={winner}
+                    playerName={playerName}
+                  />
+                </fieldset>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
