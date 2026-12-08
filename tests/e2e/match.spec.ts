@@ -27,6 +27,19 @@ test("the persisted wheel result waits for the pointer to settle", async ({
     .not.toBe(firstTransform);
   const result = page.getByRole("heading", { level: 4 });
   await expect(result).toBeVisible();
+  const original = await result.innerText();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page
+    .getByRole("button", { name: "Exclude and reroll", exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Exclude this result for this draw and reroll",
+    })
+    .click();
+  await expect(result).toBeVisible({ timeout: 1500 });
+  await expect(result).not.toHaveText(original);
+  await expect(wheel).toHaveCSS("animation-name", "none");
   const label = await result.innerText();
   await page.reload();
   await page.getByRole("button", { name: savedMatchName }).click();

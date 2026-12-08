@@ -605,8 +605,11 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
     return () => window.clearTimeout(fallback);
   }, [spinningId]);
   function requestSpin() {
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      setSpinRequest({ previousId: candidate?.id });
+    setSpinRequest(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? undefined
+        : { previousId: candidate?.id },
+    );
   }
   const candidateIndex = draw.entries.findIndex(
     ({ id }) => id === candidate?.entryId,
