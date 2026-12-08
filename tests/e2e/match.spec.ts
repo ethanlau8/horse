@@ -42,13 +42,16 @@ test("the persisted wheel result waits for the pointer to settle", async ({
   await expect(wheel).toHaveCSS("animation-name", "none");
   const label = await result.innerText();
   await page.reload();
-  await page.getByRole("button", { name: savedMatchName }).click();
+  await page
+    .getByRole("button", { name: "Continue match", exact: true })
+    .click();
   await expect(result).toHaveText(label);
   await expect(wheel).toHaveCSS("animation-name", "none");
 });
 
 async function createMatch(page: Page) {
   await page.goto("");
+  await page.getByRole("button", { name: "New match", exact: true }).click();
   await page.getByLabel("Red player").fill("Alice");
   await page.getByLabel("Blue player").fill("Bob");
   await page.getByLabel("Battlefield").fill("Sandbox");
@@ -93,6 +96,9 @@ test("restores a Wacky boundary instruction before allowing placement", async ({
   });
   await expect(acknowledge).toBeVisible();
   await page.reload();
+  await page
+    .getByRole("button", { name: "Saved matches", exact: true })
+    .click();
   await page.getByRole("button", { name: savedMatchName }).click();
   await acknowledge.click();
   await expect(
@@ -115,6 +121,9 @@ test("creates and reopens a saved match with both army owners", async ({
 }) => {
   await createMatch(page);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Saved matches", exact: true })
+    .click();
   await page.getByRole("button", { name: savedMatchName }).click();
   await expect(
     page.getByRole("heading", { name: "Who places first?" }),
@@ -157,10 +166,19 @@ test("deletes only the confirmed saved match and keeps the deletion after refres
 }) => {
   await createMatch(page);
   await page.getByRole("button", { name: "All matches" }).click();
+  await page.getByRole("button", { name: "New match", exact: true }).click();
   await page.getByLabel("Red player").fill("Charlie");
   await page.getByLabel("Blue player").fill("Dana");
   await page.getByLabel("Battlefield").fill("Arena");
   await page.getByRole("button", { name: "Create match" }).click();
+  await page.getByRole("button", { name: "All matches" }).click();
+  await page.getByRole("button", { name: "Main menu", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Continue match", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Arena", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "All matches" }).click();
   const deleteSandbox = page.getByRole("button", { name: "Delete Sandbox" });
   await deleteSandbox.click();
@@ -172,6 +190,9 @@ test("deletes only the confirmed saved match and keeps the deletion after refres
   await page.getByRole("button", { name: "Delete match", exact: true }).click();
   await expect(deleteSandbox).toHaveCount(0);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Saved matches", exact: true })
+    .click();
   await expect(
     page.getByRole("button", { name: /Arena.*Charlie.*Dana/ }),
   ).toBeVisible();
@@ -214,7 +235,9 @@ test("resumes a revealed candidate and finishes an ordinary match with a clean r
   expect(Number(readsBeforeReload)).toBeGreaterThan(0);
 
   await page.reload();
-  await page.getByRole("button", { name: savedMatchName }).click();
+  await page
+    .getByRole("button", { name: "Continue match", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: openingCandidate, level: 4 }),
   ).toBeVisible();
