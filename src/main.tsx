@@ -76,6 +76,7 @@ function matchView({
           candidate: candidate
             ? {
                 id: candidate.id,
+                entryId: candidate.entryId,
                 label:
                   draw.pool.entries.find(
                     (entry) => entry.id === candidate.entryId,
@@ -437,9 +438,17 @@ function App() {
   }
 
   return (
-    <main>
+    <main className={current ? "app app--match" : "app"}>
       <header className="masthead">
+        {!current && (
+          <div className="masthead__terrain" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+        )}
         <h1>TABS HORSE</h1>
+        {!current && <p>Run your HORSE match alongside TABS.</p>}
       </header>
       {error && (
         <p role="alert" className="error">
@@ -554,32 +563,35 @@ function App() {
                 ))}
               </ul>
             )}
-            <label className="import-match">
-              Import match file
-              <input
-                type="file"
-                accept=".json,application/json"
-                disabled={busy}
-                onChange={(event) =>
-                  setBackupFile(event.currentTarget.files?.[0])
-                }
-              />
-            </label>
-            <button
-              type="button"
-              disabled={!backupFile || busy || !backups}
-              onClick={() => void importMatch("new")}
-            >
-              Import match
-            </button>{" "}
-            <button
-              type="button"
-              className="secondary"
-              disabled={!backupFile || busy || !backups}
-              onClick={() => void importMatch("copy")}
-            >
-              Import as copy
-            </button>
+            <details className="import-match">
+              <summary>Restore from backup</summary>
+              <label>
+                Import match file
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={busy}
+                  onChange={(event) =>
+                    setBackupFile(event.currentTarget.files?.[0])
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                disabled={!backupFile || busy || !backups}
+                onClick={() => void importMatch("new")}
+              >
+                Import match
+              </button>{" "}
+              <button
+                type="button"
+                className="secondary"
+                disabled={!backupFile || busy || !backups}
+                onClick={() => void importMatch("copy")}
+              >
+                Import as copy
+              </button>
+            </details>
           </section>
         </div>
       )}
