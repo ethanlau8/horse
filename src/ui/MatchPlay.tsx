@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   currentRound,
   matchWinner,
@@ -10,6 +10,7 @@ import {
   type Round,
 } from "../domain/lifecycle";
 import "./match-play.css";
+import { WheelFace } from "./WheelFace";
 
 type Option = Readonly<{ id: string; label: string }>;
 export type DrawView = Readonly<{
@@ -282,7 +283,17 @@ export function MatchPlay(props: MatchPlayProps) {
           })}
         </div>
         {view !== "scoreboard" && (
-          <div className="match-play__stage" key={workflowKey}>
+          <div
+            className="match-play__stage"
+            data-workflow={
+              view === "match" && props.activeDraw
+                ? "wheel"
+                : view === "match"
+                  ? round?.phase
+                  : undefined
+            }
+            key={workflowKey}
+          >
             {view === "history" ? (
               <section aria-label="Round history">
                 <h3>Round history</h3>
@@ -447,7 +458,9 @@ function CurrentWorkflow({
     case "result":
       return (
         round.result && (
-          <>
+          <div
+            className={`match-play__round-result match-play__round-result--${round.result.winningColor}`}
+          >
             <h3>
               {playerName(round.result.winnerId)} wins Round {roundNumber}
             </h3>
@@ -464,7 +477,7 @@ function CurrentWorkflow({
             >
               Start Round {roundNumber + 1}
             </button>
-          </>
+          </div>
         )
       );
   }
@@ -566,29 +579,38 @@ function Opening({
   );
 }
 
-function wheelFill(entries: DrawView["entries"], total: number) {
-  if (total <= 0) return undefined;
-  const colors = ["#476d96", "#65547d", "#ab5353", "#3d7569", "#936744"];
-  let start = 0;
-  const wedges = entries
-    .filter(({ weight }) => weight > 0)
-    .map(({ weight }, index) => {
-      const end = start + (weight / total) * 100;
-      const wedge = `${colors[index % colors.length]} ${start}% ${end}%`;
-      start = end;
-      return wedge;
-    });
-  return `conic-gradient(${wedges.join(",")})`;
-}
-
 type DrawDecision = "reroll-draw" | "exclude-and-reroll";
+const spinDuration = 2100;
 
 function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
   const [pending, setPending] = useState<DrawDecision>();
   const [confirmWaiver, setConfirmWaiver] = useState(false);
-  const [spinRequested, setSpinRequested] = useState(false);
+  const [spinRequest, setSpinRequest] = useState<{ previousId?: string }>();
+  const [settledId, setSettledId] = useState<string>();
   const total = draw.entries.reduce((sum, { weight }) => sum + weight, 0);
   const candidate = draw.candidate;
+  const spinningId =
+    candidate &&
+    spinRequest &&
+    candidate.id !== spinRequest.previousId &&
+    candidate.id !== settledId
+      ? candidate.id
+      : undefined;
+  useEffect(() => {
+    if (!spinningId) return;
+    const fallback = window.setTimeout(
+      () => setSettledId(spinningId),
+      spinDuration + 150,
+    );
+    return () => window.clearTimeout(fallback);
+  }, [spinningId]);
+  function requestSpin() {
+    setSpinRequest(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? undefined
+        : { previousId: candidate?.id },
+    );
+  }
   const candidateIndex = draw.entries.findIndex(
     ({ id }) => id === candidate?.entryId,
   );
@@ -597,12 +619,13 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
   const offset = draw.entries
     .slice(0, Math.max(0, candidateIndex))
     .reduce((sum, { weight }) => sum + weight, 0);
+  const stop =
+    selected && total > 0
+      ? (-2 * Math.PI * (offset + selected.weight / 2)) / total
+      : 0;
   const wheelStyle = {
-    backgroundImage: wheelFill(draw.entries, total),
-    "--wheel-stop":
-      selected && total > 0
-        ? `${(-360 * (offset + selected.weight / 2)) / total}deg`
-        : "0deg",
+    "--wheel-stop": `${stop}rad`,
+    "--spin-duration": `${spinDuration}ms`,
   } as CSSProperties;
   const confirmation: Record<DrawDecision, string> = {
     "reroll-draw": "Reroll without committing this result",
@@ -614,15 +637,29 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
         <div
           key={candidate?.id ?? "unspun"}
           className="match-play__wheel"
-          data-spin={spinRequested && !!candidate}
+          data-spin={!!spinningId}
           style={wheelStyle}
-        />
+          onAnimationEnd={(event) => {
+            if (spinningId && event.animationName === "settle-wheel")
+              setSettledId(spinningId);
+          }}
+        >
+          <WheelFace
+            entries={draw.entries}
+            stop={stop}
+            revealedId={spinningId ? undefined : candidate?.entryId}
+          />
+        </div>
       </div>
       <div>
         <h3>{draw.label}</h3>
         <p>Draw for {draw.recipientName}</p>
         {draw.context && <p>{draw.context}</p>}
-        {candidate ? (
+        {spinningId ? (
+          <div className="match-play__candidate" role="status">
+            <p>Spinning…</p>
+          </div>
+        ) : candidate ? (
           <div className="match-play__candidate" aria-live="polite">
             <h4>{candidate.label}</h4>
             {candidate.description && <p>{candidate.description}</p>}
@@ -637,7 +674,7 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setSpinRequested(true);
+                    requestSpin();
                     setPending(undefined);
                     onAction({ type: pending, candidateId: candidate.id });
                   }}
@@ -686,7 +723,7 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
           <button
             type="button"
             onClick={() => {
-              setSpinRequested(true);
+              requestSpin();
               onAction({ type: "reveal-draw" });
             }}
           >
@@ -697,6 +734,7 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
         )}
         {draw.canWaive &&
           draw.obligationId &&
+          !spinningId &&
           !pending &&
           (confirmWaiver ? (
             <div className="match-play__confirmation">
@@ -1022,80 +1060,84 @@ function Placement({
   confirm: (actualValue?: number) => void;
 }) {
   return (
-    <>
-      <h3>{titleForArmy(color)} placement</h3>
-      {isDelegated ? (
-        <p>
-          {ownerName} chooses the units. {operatorName} places them in TABS.
-        </p>
-      ) : (
-        <p>{ownerName} places units in TABS.</p>
-      )}
-      {values?.rebuilding ? (
-        <p>
-          Clear previous purchased units and previous free awards from this
-          army, then rebuild using the selected factions. Deploy this round’s
-          required free awards.
-        </p>
-      ) : (
-        <p>Keep existing units and positions in place.</p>
-      )}
-      <dl className="match-play__allowance">
-        {values?.paidAllowance !== undefined && (
-          <div>
-            <dt>Paid allowance</dt>
-            <dd>{formatPoints.format(values.paidAllowance)} PTS</dd>
-          </div>
+    <div className={`match-play__placement match-play__placement--${color}`}>
+      <div className="match-play__briefing">
+        <h3>{titleForArmy(color)} placement</h3>
+        {isDelegated ? (
+          <p>
+            {ownerName} chooses the units. {operatorName} places them in TABS.
+          </p>
+        ) : (
+          <p>{ownerName} places units in TABS.</p>
         )}
-        {values?.finalCeiling !== undefined && (
-          <div>
-            <dt>Final ceiling</dt>
-            <dd>{formatPoints.format(values.finalCeiling)} PTS</dd>
-          </div>
+        {values?.rebuilding ? (
+          <p>
+            Clear previous purchased units and previous free awards from this
+            army, then rebuild using the selected factions. Deploy this round’s
+            required free awards.
+          </p>
+        ) : (
+          <p>Keep existing units and positions in place.</p>
         )}
+        <dl className="match-play__allowance">
+          {values?.paidAllowance !== undefined && (
+            <div>
+              <dt>Paid allowance</dt>
+              <dd>{formatPoints.format(values.paidAllowance)} PTS</dd>
+            </div>
+          )}
+          {values?.finalCeiling !== undefined && (
+            <div>
+              <dt>Final ceiling</dt>
+              <dd>{formatPoints.format(values.finalCeiling)} PTS</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+      <div className="match-play__deployment">
         {values?.recruitment && (
-          <div>
-            <dt>Allowed purchases</dt>
-            <dd>{values.recruitment}</dd>
+          <div className="match-play__recruitment">
+            <h4>Allowed purchases</h4>
+            <p>{values.recruitment}</p>
           </div>
         )}
-      </dl>
-      {values?.awards && values.awards.length > 0 && (
-        <div className="match-play__awards">
-          <h4>Required free units</h4>
-          <ul>
-            {values.awards.map(({ id, label, quantity }) => (
-              <li key={id}>
-                {quantity} × {label}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          const value = new FormData(event.currentTarget).get("actualValue");
-          confirm(
-            typeof value === "string" && value !== ""
-              ? Number(value)
-              : undefined,
-          );
-        }}
-      >
-        <label>
-          Actual TABS total (optional)
-          <input
-            type="number"
-            name="actualValue"
-            min={0}
-            max={Number.MAX_SAFE_INTEGER}
-            step={1}
-          />
-        </label>
-        <button type="submit">Confirm {color} placement</button>
-      </form>
-    </>
+        {values?.awards && values.awards.length > 0 && (
+          <div className="match-play__awards">
+            <h4>Required free units</h4>
+            <ul>
+              {values.awards.map(({ id, label, quantity }) => (
+                <li key={id}>
+                  {quantity} × {label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = new FormData(event.currentTarget).get("actualValue");
+            confirm(
+              typeof value === "string" && value !== ""
+                ? Number(value)
+                : undefined,
+            );
+          }}
+        >
+          <label>
+            Actual TABS total (optional)
+            <input
+              type="number"
+              name="actualValue"
+              min={0}
+              max={Number.MAX_SAFE_INTEGER}
+              step={1}
+            />
+          </label>
+          <button type="submit">Confirm {color} placement</button>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -1149,7 +1191,7 @@ function ReportBattle({
           </button>
         </div>
       ) : (
-        <div className="match-play__actions">
+        <div className="match-play__report-options">
           {attempt.ownership.map(({ armyId, color, playerId }) => (
             <button
               key={armyId}

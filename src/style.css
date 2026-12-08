@@ -116,6 +116,10 @@ main {
   padding: 0.8rem 0 1rem;
   background: transparent;
 }
+.app--match {
+  max-width: 1220px;
+  padding-block-start: clamp(0.55rem, 2vw, 1.75rem);
+}
 .app--match .masthead::after {
   display: none;
 }
