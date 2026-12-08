@@ -1,8 +1,8 @@
-name: M3 Pages preview
+name: Styled HORSE Pages preview
 
 on:
   push:
-    branches: [feat/m3-playable]
+    branches: [preview/styled-horse]
 
 permissions:
   contents: read
