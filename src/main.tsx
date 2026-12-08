@@ -4,7 +4,7 @@ import { PlayController } from "./application/play-controller";
 import { SavedMatches } from "./application/saved-matches";
 import { standardFactions } from "./domain/catalogue";
 import { deriveArmyEconomy } from "./domain/economy";
-import { currentRound } from "./domain/lifecycle";
+import { currentRound, matchWinner } from "./domain/lifecycle";
 import { nextDraw, physicsForBattle, type PlayState } from "./domain/play";
 import { prepareDistribution, uniformInteger } from "./domain/selection";
 import { MatchStore } from "./infrastructure/store";
@@ -228,16 +228,50 @@ function matchView({
   };
 }
 
+type MenuView = "home" | "setup" | "saved";
+const resumeKey = "tabs-horse:last-opened-match";
+
+function rememberedMatch() {
+  try {
+    return window.localStorage.getItem(resumeKey);
+  } catch {
+    return null;
+  }
+}
+
 function App() {
   const [controller, setController] = useState<PlayController>();
   const [backups, setBackups] = useState<SavedMatches>();
   const [backupFile, setBackupFile] = useState<File>();
   const [matches, setMatches] = useState<PlayState[]>([]);
   const [current, setCurrent] = useState<SavedView>();
+  const [menu, setMenu] = useState<MenuView>("home");
+  const [lastOpened, setLastOpened] = useState(rememberedMatch);
   const [pendingDeletion, setPendingDeletion] = useState<SavedView>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [unreadableCount, setUnreadableCount] = useState(0);
+  const unfinished = matches.filter(({ lifecycle }) => !matchWinner(lifecycle));
+  const resume =
+    unfinished.find(({ id }) => id === lastOpened) ??
+    (unfinished.length === 1 ? unfinished[0] : undefined);
+
+  function activate(view: SavedView) {
+    setCurrent(view);
+    setLastOpened(view.state.id);
+    try {
+      window.localStorage.setItem(resumeKey, view.state.id);
+    } catch {
+      // Resume is a shortcut. The match itself is already saved.
+    }
+  }
+
+  function navigate(view: MenuView) {
+    setError("");
+    setBackupFile(undefined);
+    setPendingDeletion(undefined);
+    setMenu(view);
+  }
   useEffect(() => {
     let active = true;
     let store: MatchStore | undefined;
@@ -291,7 +325,7 @@ function App() {
         ],
         battlefield,
       });
-      setCurrent(created);
+      activate(created);
       setMatches((saved) => [...saved, created.state]);
     } catch {
       setError(
@@ -344,13 +378,16 @@ function App() {
 
   async function open(id: string) {
     if (!controller || busy) return;
+    setBusy(true);
     setError("");
     try {
-      setCurrent(await controller.load(id));
+      activate(await controller.load(id));
     } catch {
       setError(
         "This match could not be loaded. Its saved history may be invalid.",
       );
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -425,7 +462,7 @@ function App() {
       const imported = await backups.import(await backupFile.text(), mode);
       setMatches((saved) => [...saved, imported]);
       setBackupFile(undefined);
-      setCurrent(await controller.load(imported.id));
+      activate(await controller.load(imported.id));
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -438,16 +475,66 @@ function App() {
   }
 
   return (
-    <main className={current ? "app app--match" : "app"}>
-      {!current && (
-        <header className="masthead">
+    <main className={current ? "app app--match" : "app app--lobby"}>
+      {!current && menu !== "home" && (
+        <nav className="lobby-nav" aria-label="Menu navigation">
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => navigate("home")}
+          >
+            Main menu
+          </button>
+          {menu === "saved" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => navigate("setup")}
+            >
+              New match
+            </button>
+          )}
+        </nav>
+      )}
+      {!current && menu === "home" && (
+        <header className="masthead lobby-hero">
           <div className="masthead__terrain" aria-hidden="true">
             <i />
             <i />
             <i />
+            <b className="masthead__flag masthead__flag--red" />
+            <b className="masthead__flag masthead__flag--blue" />
           </div>
           <h1>TABS HORSE</h1>
-          <p>Run your HORSE match alongside TABS.</p>
+          <p>Spin for the rules. Muster your army. Fight it out in TABS.</p>
+          <div className="menu-actions">
+            {resume && (
+              <button
+                type="button"
+                disabled={!controller || busy}
+                onClick={() => void open(resume.id)}
+              >
+                Continue match
+              </button>
+            )}
+            <button
+              type="button"
+              className={resume ? "secondary" : undefined}
+              disabled={busy}
+              onClick={() => navigate("setup")}
+            >
+              New match
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => navigate("saved")}
+            >
+              Saved matches
+            </button>
+          </div>
         </header>
       )}
       {error && (
@@ -465,7 +552,10 @@ function App() {
           onAction={(action) => void act(action)}
           onExport={() => void downloadMatch()}
           onReturn={() => {
-            if (!busy) setCurrent(undefined);
+            if (!busy) {
+              setCurrent(undefined);
+              navigate("saved");
+            }
           }}
           onRematch={() =>
             void saveNew(
@@ -475,19 +565,48 @@ function App() {
             )
           }
         />
-      ) : (
-        <div className="layout">
+      ) : menu === "home" ? (
+        <div className="layout lobby-cards">
+          {resume && (
+            <section className="panel">
+              <h2>{resume.battlefield}</h2>
+              <p>
+                {currentRound(resume.lifecycle)
+                  ? `Round ${currentRound(resume.lifecycle)?.number}`
+                  : "Match setup"}{" "}
+                · {resume.players[0].name} / {resume.players[1].name}
+              </p>
+            </section>
+          )}
           <section className="panel">
-            <h2>New match</h2>
-            <form onSubmit={create} className="new-match-form">
-              <label className="player-red">
+            <h2>How to play</h2>
+            <p>
+              Report who wins in TABS. Each loss adds one letter. The fifth loss
+              ends the match.
+            </p>
+          </section>
+        </div>
+      ) : menu === "setup" ? (
+        <section className="lobby-screen" aria-labelledby="setup-title">
+          <h1 id="setup-title">Choose your armies</h1>
+          <p>Start with two players and a battlefield.</p>
+          <form onSubmit={create} className="setup-form">
+            <section className="panel setup-team setup-team--red">
+              <h2>Red army</h2>
+              <label>
                 Red player
                 <input name="red" required maxLength={80} />
               </label>
-              <label className="player-blue">
+            </section>
+            <section className="panel setup-team setup-team--blue">
+              <h2>Blue army</h2>
+              <label>
                 Blue player
                 <input name="blue" required maxLength={80} />
               </label>
+            </section>
+            <section className="panel setup-battlefield">
+              <h2>Battlefield</h2>
               <label>
                 Battlefield
                 <input name="battlefield" required maxLength={80} />
@@ -495,105 +614,115 @@ function App() {
               <button disabled={!controller || busy}>
                 {busy ? "Saving…" : "Create match"}
               </button>
-            </form>
-          </section>
-          <section className="panel">
-            <h2>Saved matches</h2>
-            {unreadableCount > 0 && (
-              <p role="status">Some saved matches could not be opened.</p>
-            )}
-            {matches.length === 0 ? (
-              <p>No saved matches yet.</p>
-            ) : (
-              <ul className="saved-list">
-                {matches.map((match) => (
-                  <li key={match.id}>
-                    <div className="saved-row">
-                      <button
-                        className="saved-open"
-                        disabled={busy || !!pendingDeletion}
-                        onClick={() => void open(match.id)}
-                      >
-                        <strong>{match.battlefield}</strong>
-                        <span> · </span>
-                        <span>
-                          {match.players[0].name} / {match.players[1].name}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="delete-link"
-                        aria-label={`Delete ${match.battlefield}`}
-                        disabled={busy || !!pendingDeletion}
-                        onClick={() => void askToDelete(match.id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                    {pendingDeletion?.state.id === match.id && (
-                      <section
-                        className="delete-confirm"
-                        aria-label={`Confirm deletion of ${match.battlefield}`}
-                      >
-                        <p>
-                          Delete <strong>{match.battlefield}</strong> from this
-                          browser? You’ll need an exported backup to restore it.
-                        </p>
-                        <div className="menu-actions">
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={busy}
-                            onClick={() => setPendingDeletion(undefined)}
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            className="danger"
-                            disabled={busy}
-                            onClick={() => void deleteMatch()}
-                          >
-                            Delete match
-                          </button>
-                        </div>
-                      </section>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <details className="import-match">
-              <summary>Restore from backup</summary>
-              <label>
-                Import match file
-                <input
-                  type="file"
-                  accept=".json,application/json"
-                  disabled={busy}
-                  onChange={(event) =>
-                    setBackupFile(event.currentTarget.files?.[0])
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                disabled={!backupFile || busy || !backups}
-                onClick={() => void importMatch("new")}
-              >
-                Import match
-              </button>{" "}
-              <button
-                type="button"
-                className="secondary"
-                disabled={!backupFile || busy || !backups}
-                onClick={() => void importMatch("copy")}
-              >
-                Import as copy
-              </button>
-            </details>
-          </section>
-        </div>
+            </section>
+          </form>
+        </section>
+      ) : (
+        <section className="lobby-screen" aria-labelledby="saved-title">
+          <h1 id="saved-title">Saved matches</h1>
+          <div className="layout">
+            <section className="panel">
+              <h2>On this browser</h2>
+              {unreadableCount > 0 && (
+                <p role="status">Some saved matches could not be opened.</p>
+              )}
+            </section>
+            <section className="panel">
+              <h2>Match backups</h2>
+              {matches.length === 0 ? (
+                <p>No saved matches yet.</p>
+              ) : (
+                <ul className="saved-list">
+                  {matches.map((match) => (
+                    <li key={match.id}>
+                      <div className="saved-row">
+                        <button
+                          className="saved-open"
+                          disabled={busy || !!pendingDeletion}
+                          onClick={() => void open(match.id)}
+                        >
+                          <strong>{match.battlefield}</strong>
+                          <span> · </span>
+                          <span>
+                            {match.players[0].name} / {match.players[1].name}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="delete-link"
+                          aria-label={`Delete ${match.battlefield}`}
+                          disabled={busy || !!pendingDeletion}
+                          onClick={() => void askToDelete(match.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                      {pendingDeletion?.state.id === match.id && (
+                        <section
+                          className="delete-confirm"
+                          aria-label={`Confirm deletion of ${match.battlefield}`}
+                        >
+                          <p>
+                            Delete <strong>{match.battlefield}</strong> from
+                            this browser? You’ll need an exported backup to
+                            restore it.
+                          </p>
+                          <div className="menu-actions">
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() => setPendingDeletion(undefined)}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="danger"
+                              disabled={busy}
+                              onClick={() => void deleteMatch()}
+                            >
+                              Delete match
+                            </button>
+                          </div>
+                        </section>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <details className="import-match">
+                <summary>Restore from backup</summary>
+                <label>
+                  Import match file
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    disabled={busy}
+                    onChange={(event) =>
+                      setBackupFile(event.currentTarget.files?.[0])
+                    }
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={!backupFile || busy || !backups}
+                  onClick={() => void importMatch("new")}
+                >
+                  Import match
+                </button>{" "}
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!backupFile || busy || !backups}
+                  onClick={() => void importMatch("copy")}
+                >
+                  Import as copy
+                </button>
+              </details>
+            </section>
+          </div>
+        </section>
       )}
     </main>
   );
