@@ -8,6 +8,11 @@ import {
 export class StoreError extends Error {}
 type EventEnvelope = { matchId: string; commandId: string; sequence: number };
 type Session = { revision: number; value: unknown };
+type ImportedMatch = {
+  id: string;
+  history: readonly EventEnvelope[];
+  session: Session;
+};
 type AppendOptions<T extends { revision: number }> = {
   matchId: string;
   commandId: string;
@@ -74,6 +79,8 @@ export class MatchStore {
       history.onsuccess = () => {
         try {
           const entries = history.result;
+          if (existing.result?.deleted)
+            throw new StoreError("This saved match was deleted.");
           const revision = existing.result?.revision ?? 0;
           const session: Session = existing.result?.session ?? {
             revision: 0,
@@ -127,7 +134,7 @@ export class MatchStore {
             revision: state.revision,
             session: updatedSession,
           });
-          commands.add({ id: commandId, command });
+          commands.add({ id: commandId, matchId, command });
           result = { state, appended: true, session: updatedSession };
         } catch (error) {
           failure = error;
@@ -144,6 +151,109 @@ export class MatchStore {
   }
   private historyRange(matchId: string) {
     return IDBKeyRange.bound([matchId, 0], [matchId, Number.MAX_SAFE_INTEGER]);
+  }
+  async restoreNew({ id, history, session }: ImportedMatch): Promise<void> {
+    if (
+      !history.length ||
+      !history.every(
+        (event, index) => event.matchId === id && event.sequence === index + 1,
+      )
+    )
+      throw new StoreError("Imported match history is out of order.");
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(
+        ["matches", "events", "commands"],
+        "readwrite",
+      );
+      const matches = tx.objectStore("matches");
+      const events = tx.objectStore("events");
+      const commands = tx.objectStore("commands");
+      const existing = matches.get(id);
+      let failure: Error | undefined;
+      existing.onsuccess = () => {
+        if (existing.result && !existing.result.deleted) {
+          failure = new StoreError(
+            "This match already exists. Choose Import as copy to keep both matches.",
+          );
+          tx.abort();
+          return;
+        }
+        matches.put({ id, revision: history.length, session });
+        for (const commandId of new Set(
+          history.map(({ commandId }) => commandId),
+        ))
+          commands.add({ id: commandId, matchId: id });
+        for (const event of history) events.add(event);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () =>
+        reject(
+          failure ??
+            (tx.error?.name === "ConstraintError"
+              ? new StoreError(
+                  "A command from this match is already saved. Choose Import as copy to keep both matches.",
+                )
+              : tx.error) ??
+            new StoreError("Match import failed."),
+        );
+    });
+  }
+  async remove(
+    matchId: string,
+    expectedRevision: number,
+    expectedSessionRevision: number,
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(
+        ["matches", "events", "commands"],
+        "readwrite",
+      );
+      const matches = tx.objectStore("matches");
+      const current = matches.get(matchId);
+      const history = tx.objectStore("events");
+      let failure: Error | undefined;
+      current.onsuccess = () => {
+        const match = current.result;
+        if (
+          !match ||
+          match.deleted ||
+          match.revision !== expectedRevision ||
+          (match.session?.revision ?? 0) !== expectedSessionRevision
+        ) {
+          failure = new StoreError(
+            "This match changed or was already deleted. Open it again before deleting.",
+          );
+          tx.abort();
+          return;
+        }
+        const oldEvents = history.getAll(this.historyRange(matchId));
+        oldEvents.onsuccess = () => {
+          const recordedIds = new Set(
+            oldEvents.result.map((event) => event.commandId),
+          );
+          const receipts = tx.objectStore("commands").openCursor();
+          receipts.onsuccess = () => {
+            const cursor = receipts.result;
+            if (!cursor) return;
+            const receipt = cursor.value;
+            if (
+              receipt.matchId === matchId ||
+              receipt.command?.matchId === matchId ||
+              receipt.event?.matchId === matchId ||
+              recordedIds.has(receipt.id)
+            )
+              cursor.delete();
+            cursor.continue();
+          };
+          history.delete(this.historyRange(matchId));
+          // Keep only the identity so an old create retry cannot restore a save.
+          matches.put({ id: matchId, deleted: true });
+        };
+      };
+      tx.oncomplete = () => resolve();
+      tx.onabort = () =>
+        reject(failure ?? tx.error ?? new StoreError("Match deletion failed."));
+    });
   }
   async load(matchId: string): Promise<MatchState> {
     return (await this.read(matchId, replay)).state;
@@ -192,8 +302,11 @@ export class MatchStore {
   ): Promise<{ matches: T[]; unreadableCount: number }> {
     const ids: string[] = await new Promise((resolve, reject) => {
       const tx = this.db.transaction("matches", "readonly");
-      const request = tx.objectStore("matches").getAllKeys();
-      tx.oncomplete = () => resolve(request.result as string[]);
+      const request = tx.objectStore("matches").getAll();
+      tx.oncomplete = () =>
+        resolve(
+          request.result.flatMap((match) => (match.deleted ? [] : [match.id])),
+        );
       tx.onabort = () => reject(tx.error);
     });
     const results = await Promise.allSettled(

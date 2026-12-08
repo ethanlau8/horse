@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { PlayController } from "./application/play-controller";
+import { SavedMatches } from "./application/saved-matches";
 import { standardFactions } from "./domain/catalogue";
 import { deriveArmyEconomy } from "./domain/economy";
 import { currentRound } from "./domain/lifecycle";
@@ -228,8 +229,11 @@ function matchView({
 
 function App() {
   const [controller, setController] = useState<PlayController>();
+  const [backups, setBackups] = useState<SavedMatches>();
+  const [backupFile, setBackupFile] = useState<File>();
   const [matches, setMatches] = useState<PlayState[]>([]);
   const [current, setCurrent] = useState<SavedView>();
+  const [pendingDeletion, setPendingDeletion] = useState<SavedView>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [unreadableCount, setUnreadableCount] = useState(0);
@@ -247,6 +251,7 @@ function App() {
         const list = await coordinator.list();
         if (active) {
           setController(coordinator);
+          setBackups(new SavedMatches(connection, () => crypto.randomUUID()));
           setMatches(list.matches);
           setUnreadableCount(list.unreadableCount);
         }
@@ -348,9 +353,92 @@ function App() {
     }
   }
 
+  async function askToDelete(id: string) {
+    if (!controller || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      setPendingDeletion(await controller.load(id));
+    } catch {
+      setError("Could not read the saved match before deleting.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteMatch() {
+    if (!backups || !controller || !pendingDeletion || busy) return;
+    const { state, sessionRevision } = pendingDeletion;
+    setBusy(true);
+    setError("");
+    try {
+      await backups.delete(state.id, state.revision, sessionRevision);
+      setMatches((saved) => saved.filter((match) => match.id !== state.id));
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Could not delete this match.",
+      );
+    } finally {
+      setPendingDeletion(undefined);
+      setBusy(false);
+    }
+  }
+
+  async function downloadMatch() {
+    if (!backups || !current || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const json = await backups.export(
+        current.state.id,
+        new Date().toISOString(),
+      );
+      const url = URL.createObjectURL(
+        new Blob([json], { type: "application/json" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `tabs-horse-${current.state.id.slice(0, 8)}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Could not export this match.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function importMatch(mode: "new" | "copy") {
+    if (!backups || !controller || !backupFile || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (backupFile.size > 8_000_000)
+        throw new Error("This match file is bigger than 8 MB.");
+      const imported = await backups.import(await backupFile.text(), mode);
+      setMatches((saved) => [...saved, imported]);
+      setBackupFile(undefined);
+      setCurrent(await controller.load(imported.id));
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Could not import this match.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main>
-      <header>
+      <header className="masthead">
         <h1>TABS HORSE</h1>
       </header>
       {error && (
@@ -366,6 +454,7 @@ function App() {
           {...matchView(current)}
           busy={busy}
           onAction={(action) => void act(action)}
+          onExport={() => void downloadMatch()}
           onReturn={() => {
             if (!busy) setCurrent(undefined);
           }}
@@ -381,12 +470,12 @@ function App() {
         <div className="layout">
           <section className="panel">
             <h2>New match</h2>
-            <form onSubmit={create}>
-              <label>
+            <form onSubmit={create} className="new-match-form">
+              <label className="player-red">
                 Red player
                 <input name="red" required maxLength={80} />
               </label>
-              <label>
+              <label className="player-blue">
                 Blue player
                 <input name="blue" required maxLength={80} />
               </label>
@@ -407,21 +496,90 @@ function App() {
             {matches.length === 0 ? (
               <p>No saved matches yet.</p>
             ) : (
-              <ul>
+              <ul className="saved-list">
                 {matches.map((match) => (
                   <li key={match.id}>
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() => void open(match.id)}
-                    >
-                      {match.battlefield} · {match.players[0].name} /{" "}
-                      {match.players[1].name}
-                    </button>
+                    <div className="saved-row">
+                      <button
+                        className="saved-open"
+                        disabled={busy || !!pendingDeletion}
+                        onClick={() => void open(match.id)}
+                      >
+                        <strong>{match.battlefield}</strong>
+                        <span> · </span>
+                        <span>
+                          {match.players[0].name} / {match.players[1].name}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="delete-link"
+                        aria-label={`Delete ${match.battlefield}`}
+                        disabled={busy || !!pendingDeletion}
+                        onClick={() => void askToDelete(match.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                    {pendingDeletion?.state.id === match.id && (
+                      <section
+                        className="delete-confirm"
+                        aria-label={`Confirm deletion of ${match.battlefield}`}
+                      >
+                        <p>
+                          Delete <strong>{match.battlefield}</strong> from this
+                          browser? You’ll need an exported backup to restore it.
+                        </p>
+                        <div className="menu-actions">
+                          <button
+                            type="button"
+                            className="secondary"
+                            disabled={busy}
+                            onClick={() => setPendingDeletion(undefined)}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            className="danger"
+                            disabled={busy}
+                            onClick={() => void deleteMatch()}
+                          >
+                            Delete match
+                          </button>
+                        </div>
+                      </section>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
+            <label className="import-match">
+              Import match file
+              <input
+                type="file"
+                accept=".json,application/json"
+                disabled={busy}
+                onChange={(event) =>
+                  setBackupFile(event.currentTarget.files?.[0])
+                }
+              />
+            </label>
+            <button
+              type="button"
+              disabled={!backupFile || busy || !backups}
+              onClick={() => void importMatch("new")}
+            >
+              Import match
+            </button>{" "}
+            <button
+              type="button"
+              className="secondary"
+              disabled={!backupFile || busy || !backups}
+              onClick={() => void importMatch("copy")}
+            >
+              Import as copy
+            </button>
           </section>
         </div>
       )}
