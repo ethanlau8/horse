@@ -439,17 +439,17 @@ function App() {
 
   return (
     <main className={current ? "app app--match" : "app"}>
-      <header className="masthead">
-        {!current && (
+      {!current && (
+        <header className="masthead">
           <div className="masthead__terrain" aria-hidden="true">
             <i />
             <i />
             <i />
           </div>
-        )}
-        <h1>TABS HORSE</h1>
-        {!current && <p>Run your HORSE match alongside TABS.</p>}
-      </header>
+          <h1>TABS HORSE</h1>
+          <p>Run your HORSE match alongside TABS.</p>
+        </header>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
