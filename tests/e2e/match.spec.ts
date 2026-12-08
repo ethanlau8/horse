@@ -1,8 +1,38 @@
 import { expect, test, type Page } from "@playwright/test";
 import catalogue from "../../data/unit-catalogue.json" with { type: "json" };
 
+test.use({ reducedMotion: "reduce" });
+
 const savedMatchName = "Sandbox · Alice / Bob";
 const rngCallsKey = "horse-test-draw-calls";
+
+test("the persisted wheel result waits for the pointer to settle", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await createMatch(page);
+  await page.getByRole("button", { name: "Alice places first" }).click();
+  await page.getByRole("button", { name: "Spin wheel" }).click();
+  await expect(page.getByText("Spinning…", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept result" })).toHaveCount(
+    0,
+  );
+  const wheel = page.locator(".match-play__wheel");
+  await expect(wheel).toHaveCSS("animation-name", "settle-wheel");
+  const firstTransform = await wheel.evaluate(
+    (node) => getComputedStyle(node).transform,
+  );
+  await expect
+    .poll(() => wheel.evaluate((node) => getComputedStyle(node).transform))
+    .not.toBe(firstTransform);
+  const result = page.getByRole("heading", { level: 4 });
+  await expect(result).toBeVisible();
+  const label = await result.innerText();
+  await page.reload();
+  await page.getByRole("button", { name: savedMatchName }).click();
+  await expect(result).toHaveText(label);
+  await expect(wheel).toHaveCSS("animation-name", "none");
+});
 
 async function createMatch(page: Page) {
   await page.goto("");
