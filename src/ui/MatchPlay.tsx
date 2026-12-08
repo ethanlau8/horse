@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   currentRound,
   matchWinner,
@@ -19,7 +19,7 @@ export type DrawView = Readonly<{
   obligationId?: string;
   canWaive?: boolean;
   entries: readonly (Option & { weight: number })[];
-  candidate?: Option & { description?: string };
+  candidate?: Option & { entryId: string; description?: string };
 }>;
 type ArmyView = Readonly<{
   paidAllowance?: number;
@@ -141,14 +141,28 @@ type WorkflowProps = Pick<MatchPlayProps, "busy" | "onAction">;
 export function MatchPlay(props: MatchPlayProps) {
   const { lifecycle, match, armies, busy, onReturn } = props;
   const round = currentRound(lifecycle);
-  const [showHistory, setShowHistory] = useState(false);
+  const [view, setView] = useState<"match" | "history" | "scoreboard">("match");
   const playerName = (playerId: string) =>
     match.players.find(({ id }) => id === playerId)?.name ?? "Unknown player";
   const winner = matchWinner(lifecycle);
-  const workflowKey = `${round?.number ?? 0}:${round?.phase ?? "opening"}:${round?.attempts.at(-1)?.number ?? 0}:${props.activeDraw?.candidate?.id ?? ""}`;
+  const workflowKey = `${round?.number ?? 0}:${round?.phase ?? "opening"}:${round?.attempts.at(-1)?.number ?? 0}`;
+  const phases = ["Draws", "Placement", "Battle", "Result"];
+  const phaseIndex =
+    round &&
+    (
+      {
+        preparation: 0,
+        "first-placement": 1,
+        intermission: 1,
+        "second-placement": 1,
+        readiness: 2,
+        battle: 2,
+        result: 3,
+      } as const
+    )[round.phase];
 
   return (
-    <div className="match-play" aria-label="Active match">
+    <div className="match-play" data-view={view} aria-label="Active match">
       <div className="match-play__top">
         <button type="button" className="match-play__quiet" onClick={onReturn}>
           All matches
@@ -180,83 +194,117 @@ export function MatchPlay(props: MatchPlayProps) {
                 : "Match setup"}
           </p>
         </div>
-        <button
-          type="button"
-          className="match-play__quiet"
-          aria-expanded={showHistory}
-          onClick={() => setShowHistory((visible) => !visible)}
-        >
-          {showHistory ? "Back to match" : "Round history"}
-        </button>
-      </div>
-      <div className="match-play__armies" aria-label="Armies and score">
-        {lifecycle.ownership.map((army) => {
-          const { losses, letters } = scoreFor(lifecycle, army.playerId);
-          const values = armies?.[army.armyId];
-          return (
-            <article
-              key={army.armyId}
-              className={`match-play__army match-play__army--${army.color}`}
+        <div className="match-play__actions">
+          <button
+            type="button"
+            className="match-play__quiet"
+            aria-pressed={view === "scoreboard"}
+            onClick={() =>
+              setView(view === "scoreboard" ? "match" : "scoreboard")
+            }
+          >
+            {view === "scoreboard" ? "Back to match" : "Scoreboard"}
+          </button>
+          {view !== "scoreboard" && (
+            <button
+              type="button"
+              className="match-play__quiet"
+              aria-expanded={view === "history"}
+              onClick={() => setView(view === "history" ? "match" : "history")}
             >
-              <p className="match-play__color">{titleForArmy(army.color)}</p>
-              <h3>{playerName(army.playerId)}</h3>
-              <p
-                className="match-play__letters"
-                aria-label={`${losses} of 5 losses`}
-              >
-                {[..."HORSE"].map((letter, index) => (
-                  <span
-                    key={letter}
-                    data-earned={index < losses}
-                    aria-hidden="true"
-                  >
-                    {letters[index] ?? letter}
-                  </span>
-                ))}
-              </p>
-              {values?.finalCeiling !== undefined && (
-                <p className="match-play__ceiling">
-                  <strong>
-                    {formatPoints.format(values.finalCeiling)} PTS
-                  </strong>{" "}
-                  ceiling
-                </p>
-              )}
-              {values?.actualValue !== undefined && (
-                <p>
-                  Reported in TABS: {formatPoints.format(values.actualValue)}{" "}
-                  PTS
-                </p>
-              )}
-              {values?.reportDiscrepancy && (
-                <p role="status">
-                  {values.reportDiscrepancy === "above-paid-allowance"
-                    ? "Reported purchases exceed the paid allowance."
-                    : "Reported total is below the recorded free unit value."}
-                </p>
-              )}
-            </article>
-          );
-        })}
+              {view === "history" ? "Back to match" : "Round history"}
+            </button>
+          )}
+        </div>
       </div>
-      <div className="match-play__stage" key={workflowKey}>
-        {showHistory ? (
-          <section aria-label="Round history">
-            <h3>Round history</h3>
-            <RoundHistory rounds={lifecycle.rounds} playerName={playerName} />
-          </section>
-        ) : (
-          <fieldset disabled={busy} className="match-play__controls">
-            <legend className="match-play__sr-only">
-              Current match action
-            </legend>
-            <CurrentWorkflow
-              {...props}
-              round={round}
-              winner={winner}
-              playerName={playerName}
-            />
-          </fieldset>
+      {round && !winner && view === "match" && (
+        <ol className="match-play__phases" aria-label="Round progress">
+          {phases.map((phase, index) => (
+            <li
+              key={phase}
+              aria-current={phaseIndex === index ? "step" : undefined}
+              data-done={phaseIndex !== undefined && index < phaseIndex}
+            >
+              {phase}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="match-play__content">
+        <div className="match-play__armies" aria-label="Armies and score">
+          {lifecycle.ownership.map((army) => {
+            const { losses, letters } = scoreFor(lifecycle, army.playerId);
+            const values = armies?.[army.armyId];
+            return (
+              <article
+                key={army.armyId}
+                className={`match-play__army match-play__army--${army.color}`}
+              >
+                <p className="match-play__color">{titleForArmy(army.color)}</p>
+                <h3>{playerName(army.playerId)}</h3>
+                <p
+                  className="match-play__letters"
+                  aria-label={`${losses} of 5 losses`}
+                >
+                  {[..."HORSE"].map((letter, index) => (
+                    <span
+                      key={letter}
+                      data-earned={index < losses}
+                      aria-hidden="true"
+                    >
+                      {letters[index] ?? letter}
+                    </span>
+                  ))}
+                </p>
+                {values?.finalCeiling !== undefined && (
+                  <p className="match-play__ceiling">
+                    <strong>
+                      {formatPoints.format(values.finalCeiling)} PTS
+                    </strong>{" "}
+                    ceiling
+                  </p>
+                )}
+                {values?.actualValue !== undefined && (
+                  <p>
+                    Reported in TABS: {formatPoints.format(values.actualValue)}{" "}
+                    PTS
+                  </p>
+                )}
+                {values?.reportDiscrepancy && (
+                  <p role="status">
+                    {values.reportDiscrepancy === "above-paid-allowance"
+                      ? "Reported purchases exceed the paid allowance."
+                      : "Reported total is below the recorded free unit value."}
+                  </p>
+                )}
+              </article>
+            );
+          })}
+        </div>
+        {view !== "scoreboard" && (
+          <div className="match-play__stage" key={workflowKey}>
+            {view === "history" ? (
+              <section aria-label="Round history">
+                <h3>Round history</h3>
+                <RoundHistory
+                  rounds={lifecycle.rounds}
+                  playerName={playerName}
+                />
+              </section>
+            ) : (
+              <fieldset disabled={busy} className="match-play__controls">
+                <legend className="match-play__sr-only">
+                  Current match action
+                </legend>
+                <CurrentWorkflow
+                  {...props}
+                  round={round}
+                  winner={winner}
+                  playerName={playerName}
+                />
+              </fieldset>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -316,11 +364,7 @@ function CurrentWorkflow({
   if (activeDraw)
     return (
       <Draw
-        key={
-          activeDraw.candidate?.id ??
-          activeDraw.obligationId ??
-          activeDraw.label
-        }
+        key={activeDraw.obligationId ?? activeDraw.label}
         draw={activeDraw}
         onAction={onAction}
       />
@@ -542,19 +586,38 @@ type DrawDecision = "reroll-draw" | "exclude-and-reroll";
 function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
   const [pending, setPending] = useState<DrawDecision>();
   const [confirmWaiver, setConfirmWaiver] = useState(false);
+  const [spinRequested, setSpinRequested] = useState(false);
   const total = draw.entries.reduce((sum, { weight }) => sum + weight, 0);
   const candidate = draw.candidate;
+  const candidateIndex = draw.entries.findIndex(
+    ({ id }) => id === candidate?.entryId,
+  );
+  const selected =
+    candidateIndex >= 0 ? draw.entries[candidateIndex] : undefined;
+  const offset = draw.entries
+    .slice(0, Math.max(0, candidateIndex))
+    .reduce((sum, { weight }) => sum + weight, 0);
+  const wheelStyle = {
+    backgroundImage: wheelFill(draw.entries, total),
+    "--wheel-stop":
+      selected && total > 0
+        ? `${(-360 * (offset + selected.weight / 2)) / total}deg`
+        : "0deg",
+  } as CSSProperties;
   const confirmation: Record<DrawDecision, string> = {
     "reroll-draw": "Reroll without committing this result",
     "exclude-and-reroll": "Exclude this result for this draw and reroll",
   };
   return (
     <div className="match-play__draw">
-      <div
-        className="match-play__wheel"
-        aria-hidden="true"
-        style={{ backgroundImage: wheelFill(draw.entries, total) }}
-      />
+      <div className="match-play__wheel-frame" aria-hidden="true">
+        <div
+          key={candidate?.id ?? "unspun"}
+          className="match-play__wheel"
+          data-spin={spinRequested && !!candidate}
+          style={wheelStyle}
+        />
+      </div>
       <div>
         <h3>{draw.label}</h3>
         <p>Draw for {draw.recipientName}</p>
@@ -563,13 +626,21 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
           <div className="match-play__candidate" aria-live="polite">
             <h4>{candidate.label}</h4>
             {candidate.description && <p>{candidate.description}</p>}
+            {selected && (
+              <p className="match-play__odds">
+                {formatProbability.format(selected.weight / total)} chance in
+                this draw
+              </p>
+            )}
             {pending ? (
               <div className="match-play__actions">
                 <button
                   type="button"
-                  onClick={() =>
-                    onAction({ type: pending, candidateId: candidate.id })
-                  }
+                  onClick={() => {
+                    setSpinRequested(true);
+                    setPending(undefined);
+                    onAction({ type: pending, candidateId: candidate.id });
+                  }}
                 >
                   {confirmation[pending]}
                 </button>
@@ -614,7 +685,10 @@ function Draw({ draw, onAction }: WorkflowProps & { draw: DrawView }) {
         ) : total > 0 ? (
           <button
             type="button"
-            onClick={() => onAction({ type: "reveal-draw" })}
+            onClick={() => {
+              setSpinRequested(true);
+              onAction({ type: "reveal-draw" });
+            }}
           >
             Spin wheel
           </button>

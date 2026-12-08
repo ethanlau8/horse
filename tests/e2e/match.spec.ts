@@ -94,6 +94,7 @@ test("exports a pending candidate and imports it as a separate match", async ({
   const path = await download.path();
   expect(path).toBeTruthy();
   await page.getByRole("button", { name: "All matches" }).click();
+  await page.getByText("Restore from backup", { exact: true }).click();
   await page.getByLabel("Import match file").setInputFiles(path!);
   await page.getByRole("button", { name: "Import match", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("already exists");
@@ -171,6 +172,17 @@ test("resumes a revealed candidate and finishes an ordinary match with a clean r
 
   await page.reload();
   await page.getByRole("button", { name: savedMatchName }).click();
+  await expect(
+    page.getByRole("heading", { name: openingCandidate, level: 4 }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Scoreboard", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Accept result" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByLabel("0 of 5 losses")).toHaveCount(2);
+  await page
+    .getByRole("button", { name: "Back to match", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: openingCandidate, level: 4 }),
   ).toBeVisible();
