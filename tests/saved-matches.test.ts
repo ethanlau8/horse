@@ -62,6 +62,21 @@ it("imports, protects existing matches, copies without drawing, and keeps the re
     });
     expect(after.session).toBeNull();
     expect((await controller.load(id(2))).session).toEqual(pending.session);
+    await expect(
+      backups.delete(id(2), pending.state.revision, 0),
+    ).rejects.toThrow("changed");
+    await backups.delete(
+      id(2),
+      pending.state.revision,
+      pending.sessionRevision,
+    );
+    expect((await controller.list()).matches.map((match) => match.id)).toEqual([
+      copied.id,
+    ]);
+    await expect(controller.create(setup)).rejects.toThrow("deleted");
+    const recoveredOriginal = await backups.import(json, "new");
+    expect(recoveredOriginal.id).toBe(id(2));
+    expect((await controller.load(id(2))).session).toEqual(pending.session);
     const copiedJson = await backups.export(
       copied.id,
       "2026-12-07T08:00:00.000Z",

@@ -108,6 +108,34 @@ test("exports a pending candidate and imports it as a separate match", async ({
   );
 });
 
+test("deletes only the confirmed saved match and keeps the deletion after refresh", async ({
+  page,
+}) => {
+  await createMatch(page);
+  await page.getByRole("button", { name: "All matches" }).click();
+  await page.getByLabel("Red player").fill("Charlie");
+  await page.getByLabel("Blue player").fill("Dana");
+  await page.getByLabel("Battlefield").fill("Arena");
+  await page.getByRole("button", { name: "Create match" }).click();
+  await page.getByRole("button", { name: "All matches" }).click();
+  const deleteSandbox = page.getByRole("button", { name: "Delete Sandbox" });
+  await deleteSandbox.click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(
+    page.getByRole("button", { name: savedMatchName }),
+  ).toBeVisible();
+  await deleteSandbox.click();
+  await page.getByRole("button", { name: "Delete match", exact: true }).click();
+  await expect(deleteSandbox).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /Arena.*Charlie.*Dana/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: savedMatchName })).toHaveCount(
+    0,
+  );
+});
+
 test("resumes a revealed candidate and finishes an ordinary match with a clean rematch", async ({
   page,
 }) => {

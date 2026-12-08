@@ -20,6 +20,10 @@ export class SavedMatches {
     });
   }
 
+  delete(matchId: string, revision: number, sessionRevision: number) {
+    return this.store.remove(matchId, revision, sessionRevision);
+  }
+
   async import(json: string, mode: "new" | "copy") {
     const { envelope, state } = parseMatchExport(json);
     if (mode === "new") {

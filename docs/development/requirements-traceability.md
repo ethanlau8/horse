@@ -83,3 +83,5 @@ M3 `tests/e2e/match.spec.ts` exercises an ordinary browser match through five lo
 The optional M4 ruleset uses the same committed history and ordinary round sequence. `tests/advanced-play.test.ts` verifies the application path for V05, V08 and V14, a Wacky follow-up without another referral, and exactly one bilateral Flag Bearer award per army. The advanced Chromium flow reopens a pending boundary acknowledgement (AUD-B07). Native TABS behavior and the separate M5 sequential and king workflows require further acceptance.
 
 M6 backup coverage in `tests/portability.test.ts`, `tests/saved-matches.test.ts`, and Chromium validates version and replay, rejects invalid or duplicate saves, imports new or copied matches atomically, and preserves the frozen candidate. Older saves provide only the unit metadata originally captured. Export does not preserve the physical TABS board.
+
+Saved match deletion is covered by `tests/saved-matches.test.ts` and Chromium. Confirming deletion removes the chosen save and its pending session without affecting other matches. A competing change rejects the deletion, and a previously exported backup can restore the removed match.
