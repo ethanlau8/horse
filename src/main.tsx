@@ -5,7 +5,12 @@ import { SavedMatches } from "./application/saved-matches";
 import { standardFactions } from "./domain/catalogue";
 import { deriveArmyEconomy } from "./domain/economy";
 import { currentRound, matchWinner } from "./domain/lifecycle";
-import { nextDraw, physicsForBattle, type PlayState } from "./domain/play";
+import {
+  nextDraw,
+  pendingSupplement,
+  physicsForBattle,
+  type PlayState,
+} from "./domain/play";
 import { prepareDistribution, uniformInteger } from "./domain/selection";
 import { MatchStore } from "./infrastructure/store";
 import { AppShell, type LobbyView, type MatchView } from "./ui/AppShell";
@@ -27,7 +32,12 @@ function matchView({
   session,
 }: SavedView): Pick<
   MatchPlayProps,
-  "armies" | "activeDraw" | "drawBlocked" | "factionChoice" | "advanced"
+  | "armies"
+  | "activeDraw"
+  | "drawBlocked"
+  | "factionChoice"
+  | "advanced"
+  | "sequential"
 > {
   const playerName = (id: string) =>
     state.players.find((player) => player.id === id)?.name ?? "Player";
@@ -158,6 +168,7 @@ function matchView({
   const tank = state.special.tankChoices.find(
     ({ status }) => status === "pending",
   );
+  const supplement = pendingSupplement(state);
   const deletion = state.special.deletion;
   const target =
     round &&
@@ -187,7 +198,25 @@ function matchView({
         label: `${quantity} × ${unitName(id)}`,
       })),
     };
-  else if (deletion && target && round?.phase === "intermission")
+  else if (supplement)
+    step = {
+      type: "supplement",
+      id: supplement.awards[0].id,
+      operatorPlayerId: supplement.operatorPlayerId,
+      operatorName: playerName(supplement.operatorPlayerId),
+      army: supplement.army.color,
+      awards: supplement.awards.map(({ id, unitId, quantity }) => ({
+        id,
+        label: unitName(unitId),
+        quantity,
+      })),
+    };
+  else if (
+    deletion &&
+    target &&
+    round?.phase === "intermission" &&
+    state.special.settled
+  )
     step = {
       type: "deletion",
       id: deletion.id,
@@ -206,8 +235,15 @@ function matchView({
     spin: "All Units Spin",
     "fast-missiles": "Fast Missile Weapons",
   };
+  const deferredEffectLabel = {
+    switch: "Switch Armies",
+    delegation: "Place Each Other's Units",
+    boundary: "Randomise the Line",
+    secret: "Secret Always Available",
+  };
   return {
     activeDraw,
+    sequential: state.opening?.ruleset.roundSequence === "sequential",
     drawBlocked:
       !activeDraw && prepared?.status === "blocked"
         ? "There are no selectable outcomes for this draw. Your match has been saved at this step."
@@ -221,6 +257,12 @@ function matchView({
       enabled: state.opening?.ruleset.version === "events-v0.3-m4",
       available: true,
       step,
+      scheduledNotes: state.effects.timed
+        .filter(({ status }) => status === "scheduled")
+        .map(({ id, kind, effectiveRound }) => ({
+          id,
+          label: `${deferredEffectLabel[kind]} is scheduled for Round ${effectiveRound}.`,
+        })),
       readinessNotes: physicsForBattle(state).map(
         ({ kind }) =>
           `Set ${physicsLabel[kind]} in TABS before starting the battle.`,

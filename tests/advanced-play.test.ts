@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { PlayController } from "../src/application/play-controller";
 import { currentRound, placementFor } from "../src/domain/lifecycle";
-import { nextDraw } from "../src/domain/play";
+import { nextDraw, pendingSupplement } from "../src/domain/play";
 import { prepareDistribution } from "../src/domain/selection";
 import { MatchStore } from "../src/infrastructure/store";
 
@@ -11,10 +11,11 @@ const id = (n: number) =>
 
 async function withMatch(
   test: (context: Awaited<ReturnType<typeof play>>) => Promise<void>,
+  roundSequence?: "sequential",
 ) {
   const store = await MatchStore.open();
   try {
-    await test(await play(store));
+    await test(await play(store, roundSequence));
   } finally {
     store.close();
     await new Promise<void>((resolve, reject) => {
@@ -25,7 +26,7 @@ async function withMatch(
   }
 }
 
-async function play(store: MatchStore) {
+async function play(store: MatchStore, roundSequence?: "sequential") {
   let sequence = 20;
   let random = 0;
   const controller = new PlayController(store, () => random);
@@ -101,7 +102,8 @@ async function play(store: MatchStore) {
     });
   }
   async function winRound(roundNumber: number) {
-    await place();
+    if (currentRound(saved.state.lifecycle)?.phase === "first-placement")
+      await place();
     await place();
     await execute({ type: "confirm-readiness", roundNumber });
     await execute({
@@ -117,6 +119,7 @@ async function play(store: MatchStore) {
     advanced: true,
     method: "manual",
     firstPlayerId: red,
+    roundSequence,
   });
   return {
     execute,
@@ -207,3 +210,61 @@ it("keeps a boundary instruction pending across reopen and applies bilateral Fla
         ),
     ).toBe(true);
   }));
+
+it("opens second-player draws only after placement and defers a late switch", async () =>
+  withMatch(async (match) => {
+    await match.draw("ancient");
+    expect(nextDraw(match.state())).toBeUndefined();
+    expect(currentRound(match.state().lifecycle)?.phase).toBe(
+      "first-placement",
+    );
+    await expect(match.execute({ type: "reveal-draw" })).rejects.toThrow();
+    await match.place();
+    await match.reload();
+    expect(nextDraw(match.state())?.obligation.recipients).toEqual([
+      { kind: "player", id: match.blue },
+    ]);
+    await match.draw("wacky-referral");
+    await match.draw("switch-armies");
+    await match.draw("dynasty");
+    expect(match.state().lifecycle.ownership[0].playerId).toBe(match.red);
+    expect(match.state().effects.timed).toMatchObject([
+      { kind: "switch", effectiveRound: 2, status: "scheduled" },
+    ]);
+    await match.winRound(1);
+    expect(match.state().lifecycle.ownership[0].playerId).toBe(match.blue);
+    expect(nextDraw(match.state())?.obligation.recipients).toEqual([
+      { kind: "player", id: match.red },
+    ]);
+  }, "sequential"));
+
+it("requires only supplemental awards for the locked army before second placement", async () =>
+  withMatch(async (match) => {
+    await match.draw("ancient");
+    await match.place();
+    await match.draw("wacky-referral");
+    await match.draw("flag-bearers");
+    await match.draw("dynasty");
+    await match.reload();
+    const supplement = pendingSupplement(match.state());
+    expect(supplement?.army.armyId).toBe(match.redArmy);
+    expect(supplement?.awards).toMatchObject([{ quantity: 3 }]);
+    expect(currentRound(match.state().lifecycle)?.phase).toBe("intermission");
+    await expect(
+      match.execute({
+        type: "confirm-supplement",
+        operatorPlayerId: match.blue,
+      }),
+    ).rejects.toThrow("assigned operator");
+    await match.execute({
+      type: "confirm-supplement",
+      operatorPlayerId: match.red,
+    });
+    expect(currentRound(match.state().lifecycle)?.phase).toBe(
+      "second-placement",
+    );
+    expect(match.state().awards).toEqual([
+      expect.objectContaining({ armyId: match.redArmy, status: "deployed" }),
+      expect.objectContaining({ armyId: match.blueArmy, status: "pending" }),
+    ]);
+  }, "sequential"));
