@@ -100,7 +100,6 @@ test("restores a Wacky boundary instruction before allowing placement", async ({
   expect(wacky).toBe("Randomise the Line");
   await acceptDraw(page, wacky);
   await acceptDraw(page, await revealDraw(page, "Warriors"));
-  await acceptDraw(page, await revealDraw(page, "Warriors"));
   const acknowledge = page.getByRole("button", {
     name: "Confirm line rotated",
   });
@@ -271,6 +270,23 @@ test("resumes a revealed candidate and finishes an ordinary match with a clean r
   let retainedAwardValue = 0;
   for (let round = 1; round <= 5; round++) {
     if (round > 1) await acceptDraw(page, await revealDraw(page, "Warriors"));
+    await expect(
+      page.getByRole("heading", { name: "Red army placement" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Spin wheel" })).toHaveCount(
+      0,
+    );
+    if (round === 1) {
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Continue match", exact: true })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Red army placement" }),
+      ).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Confirm red placement" }).click();
+    await expect(page.getByText("Draw for Bob", { exact: true })).toBeVisible();
     await acceptDraw(page, await revealDraw(page, "Warriors"));
 
     let award: string | undefined;
@@ -287,10 +303,6 @@ test("resumes a revealed candidate and finishes an ordinary match with a clean r
       await acceptDraw(page, award);
     }
 
-    await expect(
-      page.getByRole("heading", { name: "Red army placement" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Confirm red placement" }).click();
     await expect(
       page.getByRole("heading", { name: "Blue army placement" }),
     ).toBeVisible();

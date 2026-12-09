@@ -8,6 +8,8 @@
 
 Default source of rules: core §3. Initial names, army assignments, and battlefield are chosen; no mandatory map wheel. Default 2,500 PTS per army per initialized round, opening initiative **manual choice** (not coin flip), all spins before placement, ordinary defeat-the-opponent victory, no starting leaders. Support coin flip, dice, or preliminary unscored duel; optional starting leader selection (shared Units by default, Leaders or manual alternative); Protect the King requires valid identical designated targets. If both duel and King Mode require leaders, resolve the prerequisite once, not twice. Start the first playable round only after applicable setup obligations. Reuse standard ruleset and advanced options; reject invalid combinations instead of silently changing the rules.
 
+The playable preview preselects **One player spins and places at a time** for new matches. The first player resolves their own draws and any resulting faction choice, then confirms placement before the second player's draws become available. **Both players spin before placement** is also available in opening setup. Saves keep the sequence recorded at opening. Saves created before the setup choice use their original all-spins-first sequence.
+
 ### 3.2 Default round cycle
 
 1. Initialize the new playable round once; apply due deferred effects and derive round context in the order established by core §10. Allocate base points once to each army. Derive first/second player from opening initiative or previous result; previous loser places last.

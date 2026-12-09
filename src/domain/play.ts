@@ -13,6 +13,7 @@ import {
   exchangeArmies,
   lifecycleActionSchema,
   matchWinner,
+  placementFor,
   reduceLifecycle,
   type Lifecycle,
 } from "./lifecycle";
@@ -24,6 +25,8 @@ import {
   canSelectSecretAccess,
   hasSecretAccess,
   initialEffects,
+  openEffectsRound,
+  scheduleNextRoundEffect,
   PHYSICS_MODIFIERS,
   scoreEffectsRound,
   selectSecretAccess,
@@ -61,6 +64,7 @@ const unitPrice = z.strictObject({
 const snapshotSchema = z.strictObject({
   version: z.enum(["ordinary-v0.3-m3", "events-v0.3-m4"]),
   supportsBugDlc: z.boolean().optional(),
+  roundSequence: z.literal("sequential").optional(),
   wheelDefinitionsVersion: id,
   wheels: z.strictObject({
     warriors: z.array(wheelDefinitionSchema),
@@ -74,10 +78,12 @@ const snapshotSchema = z.strictObject({
 export function ordinarySnapshot(
   advanced = false,
   supportsBugDlc = false,
+  roundSequence?: "sequential",
 ): z.infer<typeof snapshotSchema> {
   return {
     version: advanced ? "events-v0.3-m4" : "ordinary-v0.3-m3",
     supportsBugDlc: advanced && supportsBugDlc ? true : undefined,
+    ...(roundSequence && { roundSequence }),
     wheelDefinitionsVersion,
     wheels: standardWheelDefinitions,
     units: referenceCatalogue.units.map(({ id, cost }) => ({
@@ -109,6 +115,10 @@ const playActionSchema = z.union([
     unit: unitPrice.optional(),
   }),
   z.strictObject({ type: z.literal("waive-comeback"), obligationId: id }),
+  z.strictObject({
+    type: z.literal("confirm-supplement"),
+    operatorPlayerId: id,
+  }),
   z.strictObject({
     type: z.literal("rebuild-factions"),
     selectionId: id,
@@ -192,10 +202,63 @@ function poolMap(ruleset?: z.infer<typeof snapshotSchema>): PlayState["pools"] {
   };
 }
 
-export function nextDraw(state: PlayState) {
-  if (state.choice || currentRound(state.lifecycle)?.phase !== "preparation")
+function isSequential(state: PlayState) {
+  return state.opening?.ruleset.roundSequence === "sequential";
+}
+
+function drawingPlayer(state: PlayState) {
+  const round = currentRound(state.lifecycle);
+  return round?.priority[round.phase === "intermission" ? 1 : 0];
+}
+
+function eligibleTurnObligations(state: PlayState) {
+  if (!isSequential(state)) return state.obligations;
+  const player = drawingPlayer(state);
+  return state.obligations.filter(({ recipients }) =>
+    recipients.some(({ kind, id }) => kind === "player" && id === player),
+  );
+}
+
+function hasPreparationSteps(state: PlayState) {
+  return (
+    state.special.boundaries.length > 0 ||
+    state.special.rebuilds.length > 0 ||
+    state.special.tankChoices.some(({ status }) => status === "pending")
+  );
+}
+
+/** Pending awards for the locked army after the second player's selections. */
+export function pendingSupplement(state: PlayState) {
+  const round = currentRound(state.lifecycle);
+  if (
+    !isSequential(state) ||
+    round?.phase !== "intermission" ||
+    !state.special.settled ||
+    hasPreparationSteps(state)
+  )
     return undefined;
-  const obligation = state.obligations.find((item) =>
+  const army = state.lifecycle.ownership.find(
+    ({ playerId }) => playerId === round.priority[0],
+  );
+  if (!army) throw new Error("The first player has no assigned army.");
+  const awards = state.awards.filter(
+    (award) => award.status === "pending" && award.armyId === army.armyId,
+  );
+  return awards.length
+    ? { army, awards, ...placementFor(state.lifecycle, army.armyId) }
+    : undefined;
+}
+
+export function nextDraw(state: PlayState) {
+  const phase = currentRound(state.lifecycle)?.phase;
+  if (
+    state.choice ||
+    state.special.boundaries.length ||
+    (phase !== "preparation" &&
+      !(phase === "intermission" && isSequential(state)))
+  )
+    return undefined;
+  const obligation = eligibleTurnObligations(state).find((item) =>
     canDraw(item, state.obligations, !!matchWinner(state.lifecycle)),
   );
   const kind =
@@ -218,6 +281,17 @@ export function nextDraw(state: PlayState) {
 }
 
 function roundObligations(state: PlayState, lifecycle: Lifecycle): PlayState {
+  const { activated, state: effects } = openEffectsRound(
+    state.effects,
+    currentRound(lifecycle)!.number,
+  );
+  const boundaries: string[] = [];
+  for (const effect of activated) {
+    if (effect.kind === "switch") lifecycle = exchangeArmies(lifecycle);
+    else if (effect.kind === "delegation")
+      lifecycle = delegatePlacement(lifecycle);
+    else if (effect.kind === "boundary") boundaries.push(effect.id);
+  }
   const { obligations, qualifyingLosses } = roundDraws(
     lifecycle,
     (kind) => state.pools[kind].id,
@@ -230,30 +304,34 @@ function roundObligations(state: PlayState, lifecycle: Lifecycle): PlayState {
     obligations,
     recruitment: {},
     choice: undefined,
-    special: { ...freshSpecial(), qualifyingLosses },
+    effects,
+    special: { ...freshSpecial(), qualifyingLosses, boundaries },
   };
 }
 
 function advancePreparation(state: PlayState): PlayState {
   if (
     state.choice ||
-    state.obligations.some(
+    eligibleTurnObligations(state).some(
       ({ status }) => !["resolved", "waived", "superseded"].includes(status),
     )
   )
     return state;
   const settled = settleSpecial(state);
+  if (hasPreparationSteps(settled)) return settled;
+  const round = currentRound(settled.lifecycle)!;
   if (
-    settled.special.boundaries.length ||
-    settled.special.rebuilds.length ||
-    settled.special.tankChoices.some(({ status }) => status === "pending")
+    round.phase === "intermission" &&
+    (pendingSupplement(settled) || settled.special.deletion)
   )
     return settled;
-  const round = currentRound(settled.lifecycle)!;
   return {
     ...settled,
     lifecycle: reduceLifecycle(settled.lifecycle, {
-      type: "finish-preparation",
+      type:
+        round.phase === "intermission"
+          ? "finish-intermission"
+          : "finish-preparation",
       roundNumber: round.number,
     }),
   };
@@ -262,7 +340,7 @@ function advancePreparation(state: PlayState): PlayState {
 function settleSpecial(state: PlayState): PlayState {
   if (state.special.settled) return state;
   let lifecycle = state.lifecycle;
-  const boundaries: string[] = [];
+  const boundaries = [...state.special.boundaries];
   for (const effect of state.special.effects) {
     if (effect.type === "switch") lifecycle = exchangeArmies(lifecycle);
     else if (effect.type === "delegate")
@@ -303,7 +381,10 @@ function settleSpecial(state: PlayState): PlayState {
       ...state.special,
       settled: true,
       rebuilds: finalRewards.rebuilds,
-      rebuildingArmyIds: finalRewards.rebuilds.map(({ armyId }) => armyId),
+      rebuildingArmyIds: [
+        ...state.special.rebuildingArmyIds,
+        ...finalRewards.rebuilds.map(({ armyId }) => armyId),
+      ],
       tankChoices: finalRewards.tankChoices,
       boundaries,
     },
@@ -468,6 +549,22 @@ function confirmCandidate(
     case "switch-armies":
     case "delegate-placement":
     case "rotate-boundary": {
+      if (currentRound(next.lifecycle)?.phase === "intermission") {
+        const kind =
+          operation.type === "switch-armies"
+            ? "switch"
+            : operation.type === "delegate-placement"
+              ? "delegation"
+              : "boundary";
+        return advancePreparation({
+          ...next,
+          effects: scheduleNextRoundEffect(next.effects, {
+            id,
+            roundNumber: number,
+            kind,
+          }),
+        });
+      }
       const type =
         operation.type === "switch-armies"
           ? "switch"
@@ -488,7 +585,8 @@ function confirmCandidate(
         effects: selectSecretAccess(next.effects, {
           id,
           roundNumber: number,
-          afterFirstSequentialPlacement: false,
+          afterFirstSequentialPlacement:
+            currentRound(next.lifecycle)?.phase === "intermission",
         }),
       });
     case "activate-physics":
@@ -634,7 +732,13 @@ function reducePlay(state: PlayState, action: PlayAction): PlayState {
     }
     case "deletion-confirmed": {
       const pending = state.special.deletion;
-      if (!pending || pending.id !== action.selectionId)
+      if (
+        !pending ||
+        pending.id !== action.selectionId ||
+        pendingSupplement(state) ||
+        !state.special.settled ||
+        hasPreparationSteps(state)
+      )
         throw new Error("That deletion is not pending.");
       const { awards, targetArmyId } = resolveEnemyDeletion(
         state.lifecycle,
@@ -674,10 +778,34 @@ function reducePlay(state: PlayState, action: PlayAction): PlayState {
     }
     case "start-next-round":
       return roundObligations(state, reduceLifecycle(state.lifecycle, action));
+    case "confirm-supplement": {
+      const supplement = pendingSupplement(state);
+      if (
+        !supplement ||
+        supplement.operatorPlayerId !== action.operatorPlayerId
+      )
+        throw new Error(
+          "Only the assigned operator can confirm supplemental placement.",
+        );
+      const ids = new Set(supplement.awards.map(({ id }) => id));
+      return advancePreparation({
+        ...state,
+        actualValues: {
+          ...state.actualValues,
+          [supplement.army.armyId]: undefined,
+        },
+        awards: state.awards.map((award) =>
+          ids.has(award.id) ? deployAward(award) : award,
+        ),
+      });
+    }
     case "confirm-placement": {
       let lifecycle = reduceLifecycle(state.lifecycle, action);
+      const firstPlacementComplete =
+        currentRound(lifecycle)?.phase === "intermission";
       if (
-        currentRound(lifecycle)?.phase === "intermission" &&
+        firstPlacementComplete &&
+        !isSequential(state) &&
         !state.special.deletion
       )
         lifecycle = reduceLifecycle(lifecycle, {
@@ -687,6 +815,16 @@ function reducePlay(state: PlayState, action: PlayAction): PlayState {
       return {
         ...state,
         lifecycle,
+        special:
+          firstPlacementComplete && isSequential(state)
+            ? {
+                ...state.special,
+                settled: false,
+                rewards: [],
+                effects: [],
+                tankChoices: [],
+              }
+            : state.special,
         actualValues: {
           ...state.actualValues,
           [action.armyId]: action.actualValue,

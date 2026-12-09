@@ -26,14 +26,20 @@ const actionSchema = z.union([
     firstPlayerId: id,
     advanced: z.boolean().optional(),
     supportsBugDlc: z.boolean().optional(),
+    roundSequence: z.literal("sequential").optional(),
   }),
   z.strictObject({
     type: z.literal("opening-initiative"),
     method: z.enum(["coin", "dice"]),
     advanced: z.boolean().optional(),
     supportsBugDlc: z.boolean().optional(),
+    roundSequence: z.literal("sequential").optional(),
   }),
   z.strictObject({ type: z.literal("reveal-draw") }),
+  z.strictObject({
+    type: z.literal("confirm-supplement"),
+    operatorPlayerId: id,
+  }),
   z.strictObject({
     type: z.enum(["confirm-draw", "reroll-draw", "exclude-and-reroll"]),
     candidateId: id,
@@ -177,6 +183,7 @@ export class PlayController {
                 ruleset: ordinarySnapshot(
                   action.advanced,
                   action.supportsBugDlc,
+                  action.roundSequence,
                 ),
               };
             else if (action.method === "coin")
@@ -187,6 +194,7 @@ export class PlayController {
                 ruleset: ordinarySnapshot(
                   action.advanced,
                   action.supportsBugDlc,
+                  action.roundSequence,
                 ),
               };
             else {
@@ -206,6 +214,7 @@ export class PlayController {
                 ruleset: ordinarySnapshot(
                   action.advanced,
                   action.supportsBugDlc,
+                  action.roundSequence,
                 ),
                 firstPlayerId: state.lifecycle.playerIds[left > right ? 0 : 1],
                 rolls,
