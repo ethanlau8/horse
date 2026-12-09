@@ -51,12 +51,22 @@ test("the persisted wheel result waits for the pointer to settle", async ({
 
 async function createMatch(page: Page) {
   await page.goto("");
+  const navigation = page.getByRole("navigation", { name: "HORSE navigation" });
+  await expect(
+    navigation.getByRole("button", { name: "Main menu" }),
+  ).toHaveAttribute("aria-current", "page");
   await page.getByRole("button", { name: "New match", exact: true }).click();
+  await expect(
+    navigation.getByRole("button", { name: "Match setup" }),
+  ).toHaveAttribute("aria-current", "page");
   await page.getByLabel("Red player").fill("Alice");
   await page.getByLabel("Blue player").fill("Bob");
   await page.getByLabel("Battlefield").fill("Sandbox");
   await page.getByRole("button", { name: "Create match" }).click();
   await expect(page.getByRole("heading", { name: "Sandbox" })).toBeVisible();
+  await expect(
+    navigation.getByRole("button", { name: "Current action" }),
+  ).toHaveAttribute("aria-current", "page");
 }
 
 async function revealDraw(page: Page, wheel: "Warriors" | "Units" | "Wacky") {

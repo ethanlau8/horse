@@ -11,6 +11,7 @@ import {
 } from "../domain/lifecycle";
 import "./match-play.css";
 import { WheelFace } from "./WheelFace";
+import type { MatchView } from "./AppShell";
 
 type Option = Readonly<{ id: string; label: string }>;
 export type DrawView = Readonly<{
@@ -124,8 +125,7 @@ export type MatchPlayProps = Readonly<{
   };
   busy?: boolean;
   onAction: (action: MatchPlayAction) => void;
-  onReturn: () => void;
-  onExport?: () => void;
+  view: MatchView;
   onRematch?: () => void;
 }>;
 
@@ -140,9 +140,8 @@ const titleForArmy = (color: ArmyColor) =>
 type WorkflowProps = Pick<MatchPlayProps, "busy" | "onAction">;
 
 export function MatchPlay(props: MatchPlayProps) {
-  const { lifecycle, match, armies, busy, onReturn } = props;
+  const { lifecycle, match, armies, busy, view } = props;
   const round = currentRound(lifecycle);
-  const [view, setView] = useState<"match" | "history" | "scoreboard">("match");
   const playerName = (playerId: string) =>
     match.players.find(({ id }) => id === playerId)?.name ?? "Unknown player";
   const winner = matchWinner(lifecycle);
@@ -164,42 +163,6 @@ export function MatchPlay(props: MatchPlayProps) {
 
   return (
     <div className="match-play" data-view={view} aria-label="Active match">
-      <nav className="match-play__rail" aria-label="Match navigation">
-        <h1 className="match-play__brand">
-          <span aria-hidden="true">H</span> HORSE
-        </h1>
-        <p>Match</p>
-        <button
-          type="button"
-          aria-current={view === "match" ? "page" : undefined}
-          onClick={() => setView("match")}
-        >
-          {view === "match" ? "Current action" : "Back to match"}
-        </button>
-        <button
-          type="button"
-          aria-current={view === "history" ? "page" : undefined}
-          onClick={() => setView("history")}
-        >
-          Round history
-        </button>
-        <button
-          type="button"
-          aria-current={view === "scoreboard" ? "page" : undefined}
-          onClick={() => setView("scoreboard")}
-        >
-          Scoreboard
-        </button>
-        <p>Saved match</p>
-        {props.onExport && (
-          <button type="button" onClick={props.onExport} disabled={busy}>
-            Export match
-          </button>
-        )}
-        <button type="button" onClick={onReturn} disabled={busy}>
-          All matches
-        </button>
-      </nav>
       <div className="match-play__workspace">
         <div className="match-play__context">
           <span className="match-play__eyebrow">TABS HORSE</span>
