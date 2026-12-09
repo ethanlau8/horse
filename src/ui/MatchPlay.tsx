@@ -37,6 +37,14 @@ type ArmyView = Readonly<{
 export type AdvancedStepView = Readonly<
   | { type: "boundary"; id: string }
   | {
+      type: "supplement";
+      id: string;
+      operatorPlayerId: string;
+      operatorName: string;
+      army: ArmyColor;
+      awards: readonly (Option & { quantity: number })[];
+    }
+  | {
       type: "deletion";
       id: string;
       beneficiaryName: string;
@@ -80,14 +88,17 @@ export type MatchPlayAction =
       firstPlayerId: string;
       advanced?: boolean;
       supportsBugDlc?: boolean;
+      roundSequence?: "sequential";
     }
   | {
       type: "opening-initiative";
       method: "coin" | "dice";
       advanced?: boolean;
       supportsBugDlc?: boolean;
+      roundSequence?: "sequential";
     }
   | { type: "reveal-draw" }
+  | { type: "confirm-supplement"; operatorPlayerId: string }
   | {
       type: "confirm-draw" | "reroll-draw" | "exclude-and-reroll";
       candidateId: string;
@@ -110,6 +121,7 @@ export type MatchPlayProps = Readonly<{
   };
   lifecycle: Lifecycle;
   activeDraw?: DrawView;
+  sequential?: boolean;
   drawBlocked?: string;
   factionChoice?: {
     chooserName: string;
@@ -121,6 +133,7 @@ export type MatchPlayProps = Readonly<{
     available?: boolean;
     enabled?: boolean;
     step?: AdvancedStepView;
+    scheduledNotes?: readonly Option[];
     readinessNotes?: readonly string[];
   };
   busy?: boolean;
@@ -140,19 +153,21 @@ const titleForArmy = (color: ArmyColor) =>
 type WorkflowProps = Pick<MatchPlayProps, "busy" | "onAction">;
 
 export function MatchPlay(props: MatchPlayProps) {
-  const { lifecycle, match, armies, busy, view } = props;
+  const { lifecycle, match, armies, busy, view, sequential } = props;
   const round = currentRound(lifecycle);
   const playerName = (playerId: string) =>
     match.players.find(({ id }) => id === playerId)?.name ?? "Unknown player";
   const winner = matchWinner(lifecycle);
   const workflowKey = `${round?.number ?? 0}:${round?.phase ?? "opening"}:${round?.attempts.at(-1)?.number ?? 0}`;
-  const phases = ["Draws", "Placement", "Battle", "Result"];
+  const phases = sequential
+    ? ["First player", "Second player", "Battle", "Result"]
+    : ["Draws", "Placement", "Battle", "Result"];
   const phaseIndex =
     round &&
     (
       {
         preparation: 0,
-        "first-placement": 1,
+        "first-placement": sequential ? 0 : 1,
         intermission: 1,
         "second-placement": 1,
         readiness: 2,
@@ -278,6 +293,13 @@ export function MatchPlay(props: MatchPlayProps) {
                   <legend className="match-play__sr-only">
                     Current match action
                   </legend>
+                  {!!props.advanced?.scheduledNotes?.length && (
+                    <div role="status">
+                      {props.advanced.scheduledNotes.map(({ id, label }) => (
+                        <p key={id}>{label}</p>
+                      ))}
+                    </div>
+                  )}
                   <CurrentWorkflow
                     {...props}
                     round={round}
@@ -466,10 +488,15 @@ function Opening({
   const [method, setMethod] = useState<"manual" | "coin" | "dice">("manual");
   const [advanced, setAdvanced] = useState(false);
   const [supportsBugDlc, setSupportsBugDlc] = useState(false);
-  const ruleset =
+  const [sequential, setSequential] = useState(true);
+  const advancedRules =
     advancedAvailable && advanced
       ? { advanced: true, ...(supportsBugDlc ? { supportsBugDlc: true } : {}) }
       : {};
+  const ruleset = {
+    ...advancedRules,
+    roundSequence: sequential ? ("sequential" as const) : undefined,
+  };
   const methods = [
     { id: "manual", label: "Manual choice" },
     { id: "coin", label: "Coin flip" },
@@ -493,6 +520,22 @@ function Opening({
           </label>
         ))}
       </fieldset>
+      <label className="match-play__select">
+        Round order
+        <select
+          value={sequential ? "sequential" : "all-spins-before-placement"}
+          onChange={(event) =>
+            setSequential(event.currentTarget.value === "sequential")
+          }
+        >
+          <option value="sequential">
+            One player spins and places at a time
+          </option>
+          <option value="all-spins-before-placement">
+            Both players spin before placement
+          </option>
+        </select>
+      </label>
       {advancedAvailable && (
         <fieldset className="match-play__choices">
           <legend>Match rules</legend>
@@ -821,6 +864,35 @@ function AdvancedStep({
             onClick={() => onAction({ type: "ack-boundary", id: step.id })}
           >
             Confirm line rotated
+          </button>
+        </>
+      );
+    case "supplement":
+      return (
+        <>
+          <h3>Place the additional awards</h3>
+          <p>
+            {step.operatorName} adds these awards to the{" "}
+            {titleForArmy(step.army).toLowerCase()} in TABS. Leave the existing
+            formation in place.
+          </p>
+          <ul>
+            {step.awards.map(({ id, label, quantity }) => (
+              <li key={id}>
+                {quantity} � {label}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() =>
+              onAction({
+                type: "confirm-supplement",
+                operatorPlayerId: step.operatorPlayerId,
+              })
+            }
+          >
+            Confirm additional awards placed
           </button>
         </>
       );
