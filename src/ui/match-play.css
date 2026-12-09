@@ -7,71 +7,13 @@
   --match-gap: clamp(0.7rem, 1.5vw, 1rem);
   --match-pad: clamp(0.85rem, 2.5vw, 1.75rem);
   color: #f6eddb;
-  display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr);
-  min-height: 100vh;
   min-width: 0;
-}
-.match-play__rail {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  height: 100vh;
-  overflow: auto;
-  padding: 1.15rem;
-  background: #172329;
-  border-inline-end: 1px solid #42565a;
-}
-.match-play .match-play__brand {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 1.3rem;
-  font:
-    900 1.22rem system-ui,
-    sans-serif;
-  text-shadow: none;
-}
-.match-play__brand span {
-  display: grid;
-  place-items: center;
-  inline-size: 2.08rem;
-  block-size: 2.08rem;
-  border-radius: 0.3rem;
-  transform: rotate(-7deg);
-  background: var(--gold);
-  color: #242820;
-}
-.match-play .match-play__rail p {
-  margin: 0.85rem 0.35rem 0.22rem;
-  text-transform: uppercase;
-  font-size: 0.68rem;
-  letter-spacing: 0.11em;
-}
-.match-play .match-play__rail button {
-  display: block;
-  width: 100%;
-  min-height: 2.3rem;
-  padding: 0.35rem 0.55rem;
-  border-radius: 0.38rem;
-  background: transparent;
-  color: #cbd5d0;
-  text-align: start;
-  font-size: 0.9rem;
-}
-.match-play .match-play__rail button[aria-current="page"] {
-  background: #394c44;
-  color: var(--gold);
-  box-shadow: inset 3px 0 var(--gold);
 }
 .match-play__workspace {
   display: grid;
   align-content: start;
   gap: var(--match-gap);
-  width: min(100%, 79rem);
   min-width: 0;
-  margin-inline: auto;
-  padding: clamp(1rem, 3.1vw, 2.75rem);
 }
 .match-play
   :is(.match-play__context, .match-play__round-line, .match-play__location) {
@@ -599,37 +541,6 @@
 @media (max-width: 40rem) {
   .match-play .match-play__placement {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 53rem) {
-  .match-play {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-  .match-play .match-play__rail {
-    position: static;
-    height: auto;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    padding: 0.65rem 0.8rem;
-    border-inline-end: 0;
-    border-bottom: 1px solid #42565a;
-  }
-  .match-play .match-play__brand {
-    width: 100%;
-    margin: 0 0 0.35rem;
-  }
-  .match-play .match-play__rail p {
-    display: none;
-  }
-  .match-play .match-play__rail button {
-    width: auto;
-    font-size: 0.78rem;
-  }
-  .match-play .match-play__rail button[aria-current="page"] {
-    box-shadow: inset 0 -2px var(--gold);
   }
 }
 @media (max-width: 26rem) {

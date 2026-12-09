@@ -8,6 +8,7 @@ import { currentRound, matchWinner } from "./domain/lifecycle";
 import { nextDraw, physicsForBattle, type PlayState } from "./domain/play";
 import { prepareDistribution, uniformInteger } from "./domain/selection";
 import { MatchStore } from "./infrastructure/store";
+import { AppShell, type LobbyView, type MatchView } from "./ui/AppShell";
 import {
   MatchPlay,
   type AdvancedStepView,
@@ -228,7 +229,6 @@ function matchView({
   };
 }
 
-type MenuView = "home" | "setup" | "saved";
 const resumeKey = "tabs-horse:last-opened-match";
 
 function rememberedMatch() {
@@ -245,7 +245,8 @@ function App() {
   const [backupFile, setBackupFile] = useState<File>();
   const [matches, setMatches] = useState<PlayState[]>([]);
   const [current, setCurrent] = useState<SavedView>();
-  const [menu, setMenu] = useState<MenuView>("home");
+  const [menu, setMenu] = useState<LobbyView>("home");
+  const [matchScreen, setMatchScreen] = useState<MatchView>("match");
   const [lastOpened, setLastOpened] = useState(rememberedMatch);
   const [pendingDeletion, setPendingDeletion] = useState<SavedView>();
   const [error, setError] = useState("");
@@ -258,6 +259,8 @@ function App() {
 
   function activate(view: SavedView) {
     setCurrent(view);
+    setMatchScreen("match");
+    window.scrollTo(0, 0);
     setLastOpened(view.state.id);
     try {
       window.localStorage.setItem(resumeKey, view.state.id);
@@ -266,11 +269,13 @@ function App() {
     }
   }
 
-  function navigate(view: MenuView) {
+  function navigate(view: LobbyView) {
+    setCurrent(undefined);
     setError("");
     setBackupFile(undefined);
     setPendingDeletion(undefined);
     setMenu(view);
+    window.scrollTo(0, 0);
   }
   useEffect(() => {
     let active = true;
@@ -475,28 +480,17 @@ function App() {
   }
 
   return (
-    <main className={current ? "app app--match" : "app app--lobby"}>
-      {!current && menu !== "home" && (
-        <nav className="lobby-nav" aria-label="Menu navigation">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => navigate("home")}
-          >
-            Main menu
-          </button>
-          {menu === "saved" && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => navigate("setup")}
-            >
-              New match
-            </button>
-          )}
-        </nav>
-      )}
+    <AppShell
+      lobby={menu}
+      match={current ? matchScreen : undefined}
+      busy={busy}
+      onLobby={navigate}
+      onMatch={(view) => {
+        setMatchScreen(view);
+        window.scrollTo(0, 0);
+      }}
+      onExport={() => void downloadMatch()}
+    >
       {!current && menu === "home" && (
         <header className="masthead lobby-hero">
           <div className="masthead__terrain" aria-hidden="true">
@@ -506,6 +500,7 @@ function App() {
             <b className="masthead__flag masthead__flag--red" />
             <b className="masthead__flag masthead__flag--blue" />
           </div>
+          <p className="lobby-hero__eyebrow">Match companion</p>
           <h1>TABS HORSE</h1>
           <p>Spin for the rules. Muster your army. Fight it out in TABS.</p>
           <div className="menu-actions">
@@ -526,14 +521,6 @@ function App() {
             >
               New match
             </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => navigate("saved")}
-            >
-              Saved matches
-            </button>
           </div>
         </header>
       )}
@@ -549,14 +536,8 @@ function App() {
           lifecycle={current.state.lifecycle}
           {...matchView(current)}
           busy={busy}
+          view={matchScreen}
           onAction={(action) => void act(action)}
-          onExport={() => void downloadMatch()}
-          onReturn={() => {
-            if (!busy) {
-              setCurrent(undefined);
-              navigate("saved");
-            }
-          }}
           onRematch={() =>
             void saveNew(
               current.state.players[0].name,
@@ -626,9 +607,6 @@ function App() {
               {unreadableCount > 0 && (
                 <p role="status">Some saved matches could not be opened.</p>
               )}
-            </section>
-            <section className="panel">
-              <h2>Match backups</h2>
               {matches.length === 0 ? (
                 <p>No saved matches yet.</p>
               ) : (
@@ -691,6 +669,9 @@ function App() {
                   ))}
                 </ul>
               )}
+            </section>
+            <section className="panel">
+              <h2>Match backups</h2>
               <details className="import-match">
                 <summary>Restore from backup</summary>
                 <label>
@@ -724,7 +705,7 @@ function App() {
           </div>
         </section>
       )}
-    </main>
+    </AppShell>
   );
 }
 
